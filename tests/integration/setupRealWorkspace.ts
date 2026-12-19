@@ -71,13 +71,22 @@ export interface RealWorkspace {
  * commit `node_modules` or `pnpm-lock.yaml` — the harness expects to install
  * fresh.
  */
-export function setupRealWorkspace(fixtureName: string): RealWorkspace {
+export function setupRealWorkspace(
+  fixtureName: string,
+  pnpmVersion?: string | null,
+): RealWorkspace {
   const fixtureDir = path.join(import.meta.dirname, 'fixtures', fixtureName);
   if (!fs.existsSync(fixtureDir)) {
     throw new Error(`Integration fixture not found: ${fixtureDir}`);
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `pap-int-${fixtureName}-`));
   copyDir(fixtureDir, tmp);
+  if (pnpmVersion) {
+    const manifestPath = path.join(tmp, 'package.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+    manifest['packageManager'] = `pnpm@${pnpmVersion}`;
+    fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  }
   return {
     root: tmp,
     readWorkspaceYaml() {

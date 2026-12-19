@@ -5,8 +5,10 @@ Thanks for your interest in contributing!
 ## Prerequisites
 
 - Node.js >= 22
-- pnpm 11.1.2 (the repository's `packageManager` pin); pnpm 10, 11, and 12 are supported target workspaces
-- Node.js >= 22.13.0 when running a pnpm 12 target
+- pnpm 12.30.1 (the repository's `packageManager` pin)
+- Node.js >= 22.13.0 when running pnpm 12 through Node.js
+
+The CLI supports target workspaces using pnpm 10, 11, and 12.
 
 ## Setup
 

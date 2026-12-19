@@ -55,6 +55,37 @@ describe('readBaselineSafeVersions', () => {
     expect(safe.has('pnpm')).toBe(false);
   });
 
+  it('REQ-PNPM12-016: reads v13 project packages and excludes bootstrap, runtime and registry-qualified keys', () => {
+    const boot = [
+      'lockfileVersion: "9.0"',
+      'importers:',
+      '  .:',
+      '    packageManagerDependencies: {}',
+      'packages:',
+      '  pnpm@12.30.1: {}',
+    ].join('\n');
+    const project = [
+      '{',
+      '  "lockfileVersion": "13.0",',
+      '  "projects": {".": {"dependencies": {"picocolors": "catalog:"}}},',
+      '  "packages": {',
+      '    "picocolors@1.1.1": {},',
+      '    "picocolors@internal:2.0.0": {},',
+      '    "node@tool:24.6.0": {},',
+      '  },',
+      '}',
+    ].join('\n');
+    const audit = '{"advisories":{}}';
+
+    expect(readBaselineSafeVersions(`${boot}\n---\n${project}`, audit)).toEqual(
+      new Map([['picocolors', '1.1.1']]),
+    );
+    expect(readBaselineSafeVersions(`${boot}\n---\n{"lockfileVersion":"13.0"}`, audit)).toEqual(
+      new Map(),
+    );
+    expect(readBaselineSafeVersions(boot, audit)).toEqual(new Map());
+  });
+
   it('REQ-OVERRIDES-010: accepts package keys from pnpm 6 lockfiles', () => {
     const safe = readBaselineSafeVersions(
       'packages:\n  /pdfjs-dist@4.10.38: {}\n',

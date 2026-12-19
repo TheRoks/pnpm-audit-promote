@@ -425,6 +425,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
 - **REQ-PNPM12-011** — The CLI SHALL read and update `catalog.entries` and
   `overrides.rules` in pnpm 12.24+ grouped settings and preserve sibling policy
   fields, including when those settings are delegated through `include`.
+- **REQ-PNPM12-012** — For pnpm 12.23 or newer the tool SHALL disable automatic
+  release-age exclusions in both audit-fix modes and use pnpm's configured
+  `referenceTime` when checking override age.
 
 ## SUMMARY — run summary output
 

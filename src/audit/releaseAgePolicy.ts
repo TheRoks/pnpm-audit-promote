@@ -29,6 +29,27 @@ export function readMinimumReleaseAge(yamlContent: string): number | null {
   return null;
 }
 
+/** Resolve pnpm's configured release-age clock, with the environment taking precedence. */
+export function readReleaseAgeReferenceTime(
+  yamlContent: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Date | undefined {
+  const envEntry = Object.entries(env)
+    .reverse()
+    .find(([name, value]) => name.toLowerCase() === 'pnpm_config_reference_time' && value);
+  let value: unknown = envEntry?.[1];
+  if (value === undefined) {
+    try {
+      const config = parseYaml(yamlContent) as Record<string, unknown> | null;
+      value = config?.['referenceTime'];
+    } catch {
+      return undefined;
+    }
+  }
+  const time = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? new Date(time) : undefined;
+}
+
 /** A single parsed `minimumReleaseAgeExclude` entry. */
 export interface ReleaseAgeExcludeEntry {
   /** Package-name glob (e.g. `lodash`, `@myorg/*`). */

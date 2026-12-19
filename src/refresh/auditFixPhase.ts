@@ -8,6 +8,7 @@ import {
 } from '../audit/promoteWorkspaceOverrides';
 import { syncPackageJsonOverridesIntoCatalog } from '../audit/promotePackageJsonOverrides';
 import { guardWorkspaceOverrideReleaseAge, type BlockedOverride } from '../audit/releaseAge';
+import { readReleaseAgeReferenceTime } from '../audit/releaseAgePolicy';
 import type { AuditFixMode } from './types';
 
 type AuditPhasePnpm = PnpmCommandRunner & PnpmCaptureRunner;
@@ -57,6 +58,9 @@ export async function runAuditFixPhase(
     options.mode === 'override' && options.releaseAgeCheck && overrideYaml
       ? await guardWorkspaceOverrideReleaseAge(overrideYaml, pnpm, logger, {
           policyYaml: effectiveYaml,
+          now: state.pnpmCapabilities.supportsReleaseAgeAuditOptions
+            ? readReleaseAgeReferenceTime(effectiveYaml)
+            : undefined,
         })
       : [];
 

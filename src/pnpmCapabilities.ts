@@ -10,6 +10,7 @@ export interface PnpmCapabilities {
   readonly supportsCanonicalAuditConfig: boolean;
   readonly supportsLegacyIgnoreCves: boolean;
   readonly supportsAuditIgnorePrune: boolean;
+  readonly supportsReleaseAgeAuditOptions: boolean;
   readonly supportsAutoDedupe: boolean;
   readonly supportsWorkspaceSettingsInclude: boolean;
 }
@@ -32,6 +33,7 @@ export function resolvePnpmCapabilities(version: string | null): PnpmCapabilitie
       major === null || major >= 12 || (major === 11 && (minor ?? 0) >= 16),
     supportsLegacyIgnoreCves: major === null || major < 12,
     supportsAuditIgnorePrune: major !== null && major >= 12,
+    supportsReleaseAgeAuditOptions: parsed !== null && semver.gte(parsed, '12.23.0'),
     supportsAutoDedupe: major !== null && major >= 12,
     supportsWorkspaceSettingsInclude:
       major !== null && (major > 12 || (major === 12 && (minor ?? 0) >= 15)) && patch !== null,
@@ -43,5 +45,8 @@ export function getAuditFixArgs(
   capabilities: PnpmCapabilities,
   mode: 'override' | 'update',
 ): string[] {
-  return capabilities.auditFixRequiresExplicitMode ? ['audit', '--fix', mode] : ['audit', '--fix'];
+  const args = ['audit', '--fix'];
+  if (capabilities.auditFixRequiresExplicitMode) args.push(mode);
+  if (capabilities.supportsReleaseAgeAuditOptions) args.push('--no-add-release-age-exclusions');
+  return args;
 }

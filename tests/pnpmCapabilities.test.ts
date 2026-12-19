@@ -55,4 +55,24 @@ describe('resolvePnpmCapabilities', () => {
     expect(resolvePnpmCapabilities('12.15.0').supportsWorkspaceSettingsInclude).toBe(true);
     expect(resolvePnpmCapabilities('12.15.4').supportsWorkspaceSettingsInclude).toBe(true);
   });
+
+  it('REQ-PNPM12-012: disables automatic release-age exclusions in both supported audit modes', () => {
+    expect(getAuditFixArgs(resolvePnpmCapabilities('12.22.0'), 'override')).toEqual([
+      'audit',
+      '--fix',
+      'override',
+    ]);
+    expect(getAuditFixArgs(resolvePnpmCapabilities('12.23.0'), 'override')).toEqual([
+      'audit',
+      '--fix',
+      'override',
+      '--no-add-release-age-exclusions',
+    ]);
+    expect(getAuditFixArgs(resolvePnpmCapabilities('12.30.1'), 'update')).toEqual([
+      'audit',
+      '--fix',
+      'update',
+      '--no-add-release-age-exclusions',
+    ]);
+  });
 });

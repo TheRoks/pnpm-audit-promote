@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import { silentLogger } from '../../src/logger';
 import { WorkspaceState } from '../../src/workspace';
 import { makeRecordingRunner } from '../helpers/recordingRunner';
+import { readReleaseAgeReferenceTime } from '../../src/audit/releaseAgePolicy';
 import {
   guardWorkspaceOverrideReleaseAge,
   isExcludedByReleaseAge,
@@ -104,6 +105,28 @@ describe('isOldEnough', () => {
   it('REQ-PNPM11-012: rejects a too-fresh version and accepts a mature one', () => {
     expect(isOldEnough(FRESH, MINUTES, NOW)).toBe(false);
     expect(isOldEnough(OLD, MINUTES, NOW)).toBe(true);
+  });
+});
+
+describe('readReleaseAgeReferenceTime', () => {
+  it('REQ-PNPM12-012: uses the configured release-age clock with environment precedence', () => {
+    const yaml = 'referenceTime: 2025-01-01T00:00:00Z';
+    expect(readReleaseAgeReferenceTime(yaml, {})).toEqual(NOW);
+    expect(readReleaseAgeReferenceTime(yaml, { PNPM_CONFIG_REFERENCE_TIME: OLD })).toEqual(
+      new Date(OLD),
+    );
+    expect(
+      readReleaseAgeReferenceTime(yaml, { PNPM_CONFIG_REFERENCE_TIME: 'invalid' }),
+    ).toBeUndefined();
+  });
+
+  it('REQ-PNPM12-012: applies scoped version exceptions only to the matching package and version', () => {
+    const entries = parseMinimumReleaseAgeExclude(
+      "minimumReleaseAgeExclude: ['@suite/tool-*@1.2.3']",
+    );
+    expect(isExcludedByReleaseAge('@suite/tool-eslint', '1.2.3', entries)).toBe(true);
+    expect(isExcludedByReleaseAge('@suite/tool-eslint', '1.2.4', entries)).toBe(false);
+    expect(isExcludedByReleaseAge('@other/tool-eslint', '1.2.3', entries)).toBe(false);
   });
 });
 

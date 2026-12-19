@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -53,9 +54,10 @@ describe('refresh command reconciliation', () => {
     expect(state.yaml.desiredWorkspaceYaml).toBe(desired);
   });
 
-  it('REQ-CORE-011: approves ignored builds on the workspace restoration install', async () => {
+  it('REQ-CORE-011, REQ-PNPM12-014: preserves native build approval on install retry and recovery', async () => {
     const state = createWorkspace(true);
     const yamlPath = state.workspaceYaml;
+    const originalYaml = state.yaml.desiredWorkspaceYaml;
     const { runner } = makeRecordingRunner();
     const calls: string[] = [];
     let installAttempts = 0;
@@ -70,7 +72,23 @@ describe('refresh command reconciliation', () => {
     };
     runner.runInteractive = async (args) => {
       calls.push(args.join(' '));
-      fs.writeFileSync(yamlPath, 'packages: []\nallowBuilds:\n  canvas: false\n', 'utf8');
+      fs.writeFileSync(
+        yamlPath,
+        [
+          'packages: []',
+          'allowBuilds:',
+          '  canvas: true',
+          'packageExtensions:',
+          '  canvas@3.0.0:',
+          '    peerDependencies:',
+          "      node: '*'",
+          '      unrelated: 1.0.0',
+          '    peerDependenciesMeta:',
+          '      node:',
+          '        optional: true',
+          '',
+        ].join('\n'),
+      );
     };
 
     const stdinTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
@@ -94,7 +112,22 @@ describe('refresh command reconciliation', () => {
     ]);
     const finalYaml = fs.readFileSync(yamlPath, 'utf8');
     expect(finalYaml).toContain('react: 18.0.0');
-    expect(finalYaml).toContain('canvas: false');
+    expect(finalYaml).toContain('canvas: true');
+    const nativeExtensions = {
+      'canvas@3.0.0': {
+        peerDependencies: { node: '*' },
+        peerDependenciesMeta: { node: { optional: true } },
+      },
+    };
+    expect((parseYaml(finalYaml) as { packageExtensions: unknown }).packageExtensions).toEqual(
+      nativeExtensions,
+    );
+
+    state.yaml.restoreInitialWorkspaceYaml(originalYaml, silentLogger);
+    const recovered = parseYaml(fs.readFileSync(yamlPath, 'utf8')) as Record<string, unknown>;
+    expect(recovered['allowBuilds']).toEqual({ canvas: true });
+    expect(recovered['packageExtensions']).toEqual(nativeExtensions);
+    expect(recovered['packages']).toEqual(['apps/*']);
   });
 
   it('REQ-CORE-010: adopts a workspace YAML created by pnpm during the run', () => {

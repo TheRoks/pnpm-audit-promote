@@ -274,8 +274,10 @@ export class WorkspaceConfiguration {
     }
   }
 
-  preserveApprovedBuilds(logger: Logger): void {
-    for (const snapshot of this.getSnapshots()) snapshot.preserveApprovedBuilds(logger);
+  preserveApprovedBuilds(logger: Logger, beforeApproval?: ReadonlyMap<string, string>): void {
+    for (const snapshot of this.getSnapshots()) {
+      snapshot.preserveApprovedBuilds(logger, beforeApproval?.get(snapshot.path));
+    }
   }
 
   resetMinimumReleaseAgeExclude(logger: Logger): void {

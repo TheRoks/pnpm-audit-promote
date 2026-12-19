@@ -357,7 +357,13 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
               '',
             ].join('\n'),
           );
-          const dependencyPath = path.join(ws.root, 'node_modules', '@test', 'policy');
+          const dependencyPath = path.join(
+            ws.root,
+            'node_modules',
+            '.pnpm-config',
+            '@test',
+            'policy',
+          );
           fs.mkdirSync(dependencyPath, { recursive: true });
           fs.writeFileSync(
             path.join(dependencyPath, 'package.json'),

@@ -94,7 +94,7 @@ describe('WorkspaceConfiguration delegated settings', () => {
         '',
       ].join('\n'),
     );
-    const dependency = path.join(tmp, 'node_modules', '@test', 'policy');
+    const dependency = path.join(tmp, 'node_modules', '.pnpm-config', '@test', 'policy');
     fs.mkdirSync(dependency, { recursive: true });
     fs.writeFileSync(
       path.join(dependency, 'package.json'),
@@ -107,6 +107,50 @@ describe('WorkspaceConfiguration delegated settings', () => {
     expect(() =>
       state.configuration.assertAuditSettingsWritable([{ module_name: 'lodash' }], new Map(), true),
     ).toThrow(/owned by config dependency '@test\/policy'/);
+  });
+
+  it('REQ-PNPM12-013: reads distributed patches from the installed config packages and refreshes their settings', () => {
+    const yaml = [
+      'configDependencies:',
+      '  config-a: 1.0.0',
+      '  config-b: 1.0.0',
+      'include:',
+      '  config-a: [patchedDependencies]',
+      '  config-b: [patchedDependencies]',
+      'patchedDependencies:',
+      '  root-dep@1.0.0: ./root.patch',
+      '',
+    ].join('\n');
+    const state = createWorkspace(yaml);
+    const configPaths = ['config-a', 'config-b'].map((name) => {
+      const directory = path.join(tmp, 'node_modules', '.pnpm-config', name);
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(
+        path.join(directory, 'package.json'),
+        JSON.stringify({ name, pnpm: { config: './config.yaml' } }),
+      );
+      const file = path.join(directory, 'config.yaml');
+      fs.writeFileSync(file, `patchedDependencies:\n  ${name}-dep@1.0.0: ./shared.patch\n`);
+      return file;
+    });
+    state.recordPnpm(12, '12.30.1');
+    state.configuration.initialize(state.pnpmCapabilities);
+
+    expect(state.configuration.readEffectiveSetting('patchedDependencies')).toEqual({
+      'root-dep@1.0.0': './root.patch',
+      'config-a-dep@1.0.0': './shared.patch',
+      'config-b-dep@1.0.0': './shared.patch',
+    });
+    const updated = 'patchedDependencies:\n  config-a-dep@2.0.0: ./shared.patch\n';
+    fs.writeFileSync(configPaths[0]!, updated);
+    state.configuration.refreshConfigDependencies();
+    expect(state.configuration.readEffectiveSetting('patchedDependencies')).toEqual({
+      'root-dep@1.0.0': './root.patch',
+      'config-a-dep@2.0.0': './shared.patch',
+      'config-b-dep@1.0.0': './shared.patch',
+    });
+    expect(fs.readFileSync(configPaths[0]!, 'utf8')).toBe(updated);
+    expect(fs.readFileSync(state.paths.workspaceYaml, 'utf8')).toBe(yaml);
   });
 
   it('REQ-PNPM-CFG-004, REQ-CORE-013, REQ-INT-PNPM12-005: preserves delegated permissions through recovery', () => {

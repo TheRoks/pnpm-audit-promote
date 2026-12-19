@@ -440,6 +440,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
 - **REQ-PNPM12-015** — With pnpm 12.30 or newer, an audit update SHALL keep
   the changeset reported by pnpm on success. On failure it SHALL remove only
   that newly generated changeset if its contents are still unchanged.
+- **REQ-PNPM12-016** — For a v9 or v13 lockfile with an optional bootstrap
+  document, the audit baseline SHALL take versions from the project document
+  and ignore non-SemVer and registry-qualified package keys.
 
 ## SUMMARY — run summary output
 

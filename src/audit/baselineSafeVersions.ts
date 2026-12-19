@@ -49,22 +49,22 @@ export function readBaselineSafeVersions(
 }
 
 function readLockfileDocument(lockfileYaml: string): unknown {
-  const documents = parseAllDocuments(lockfileYaml);
-  for (let index = documents.length - 1; index >= 0; index -= 1) {
-    const document = documents[index];
-    if (!document || document.errors.length > 0) continue;
-    try {
-      const value: unknown = document.toJS();
-      // pnpm 12 can write a separate first document for its package manager
-      // dependency. The workspace lock document follows it and contains the
-      // packages used to resolve the workspace.
-      if (isRecord(value) && isRecord(value['packages'])) return value;
-    } catch {
-      // Continue to an earlier valid document when a trailing document is
-      // malformed. If none is usable, the caller receives undefined.
-    }
+  // The project document is last. Never substitute the bootstrap graph when
+  // the project document lacks package data or cannot be read.
+  const document = parseAllDocuments(lockfileYaml).at(-1);
+  if (!document || document.errors.length > 0) return undefined;
+  const lock: unknown = document.toJS();
+  if (!isRecord(lock)) return undefined;
+  const importers = lock['importers'];
+  const root = isRecord(importers) ? importers['.'] : undefined;
+  if (
+    isRecord(root) &&
+    ('packageManagerDependencies' in root || 'configDependencies' in root) &&
+    !['dependencies', 'devDependencies', 'optionalDependencies'].some((key) => key in root)
+  ) {
+    return undefined;
   }
-  return undefined;
+  return lock;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

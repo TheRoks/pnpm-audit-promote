@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import {
   advisoryMatchesIgnoreList,
   getDirectDepCatalogBumps,
+  planCatalogBumps,
 } from '../../src/audit/parseAdvisories';
 import { silentLogger } from '../../src/logger';
 import { WorkspaceState } from '../../src/workspace';
@@ -18,6 +19,24 @@ afterEach(() => {
 });
 
 describe('getDirectDepCatalogBumps', () => {
+  it('REQ-AUDIT-014: accepts hyphen ranges and uses the patched floor above multiple affected ranges', () => {
+    const plan = planCatalogBumps({
+      audit: {
+        advisories: {
+          '1': {
+            module_name: 'example',
+            vulnerable_versions: '1.0.0 - 1.4.0 || 2.0.0 - 3.0.0',
+            patched_versions: '>=3.0.1',
+          },
+        },
+      },
+      catalogNames: new Set(['example']),
+      catalogVersions: new Map([['example', '1.2.0']]),
+      availableVersions: new Map([['example', ['1.4.0', '2.1.0', '3.0.0', '3.0.1']]]),
+    });
+    expect(plan.bumps).toEqual(new Map([['example', '3.0.1']]));
+  });
+
   it('REQ-AUDIT-014: skips a catalog bump when published versions do not satisfy the patched range', async () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pap-advisory-'));
     fs.writeFileSync(

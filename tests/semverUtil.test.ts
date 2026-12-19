@@ -19,6 +19,11 @@ describe('compareSemVer', () => {
     expect(compareSemVer('1.0.0-beta', '1.0.0-alpha')).toBe(1);
   });
 
+  it('REQ-AUDIT-015: compares numeric prerelease fields and ignores build metadata for ordering', () => {
+    expect(compareSemVer('1.0.0-rc.11', '1.0.0-rc.2')).toBe(1);
+    expect(compareSemVer('1.0.0+build.2', '1.0.0+build.11')).toBe(0);
+  });
+
   it('coerces non-strict version strings', () => {
     expect(compareSemVer('1.0', '1.0.1')).toBe(-1);
   });

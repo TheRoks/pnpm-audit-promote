@@ -28,6 +28,12 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('extractVersionPrefix', () => {
+  it('REQ-AUDIT-015: recognizes valid build metadata and rejects invalid exact versions', () => {
+    expect(extractVersionPrefix('^1.2.3+next.7')).toEqual({ prefix: '^', bare: '1.2.3+next.7' });
+    expect(extractVersionPrefix('~1.2.3-next.7')).toEqual({ prefix: '~', bare: '1.2.3-next.7' });
+    expect(extractVersionPrefix('01.2.3')).toBeNull();
+  });
+
   it('REQ-AUDIT-005: returns empty prefix for bare semver', () => {
     expect(extractVersionPrefix('1.2.3')).toEqual({ prefix: '', bare: '1.2.3' });
   });

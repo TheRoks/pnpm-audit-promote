@@ -1,5 +1,6 @@
 import {
   isMap,
+  isScalar,
   parseDocument,
   parse as parseYaml,
   type Document,
@@ -109,6 +110,49 @@ export function removeWorkspaceOverrideRules(doc: WorkspaceYamlDocument): void {
   const rules = doc.getIn(['overrides', 'rules'], true);
   if (isMap(rules)) rules.items = [];
   else doc.delete('overrides');
+}
+
+/** Capture the optional Node peers that pnpm added or changed during build approval. */
+export function readApprovedBuildNodePeers(before: string, after: string): Map<string, string> {
+  const peers = new Map<string, string>();
+  const prior = tryParse(before);
+  const current = tryParse(after);
+  if (!current) return peers;
+  const extensions = current.get('packageExtensions', true);
+  if (!isMap(extensions)) return peers;
+  for (const { key } of extensions.items) {
+    if (!isScalar(key) || typeof key.value !== 'string') continue;
+    const selector = key.value;
+    const nodePeerPath = ['packageExtensions', selector, 'peerDependencies', 'node'];
+    const optionalPath = [
+      'packageExtensions',
+      selector,
+      'peerDependenciesMeta',
+      'node',
+      'optional',
+    ];
+    const range = current.getIn(nodePeerPath);
+    if (typeof range !== 'string' || current.getIn(optionalPath) !== true) continue;
+    if (prior?.getIn(nodePeerPath) !== range || prior?.getIn(optionalPath) !== true) {
+      peers.set(selector, range);
+    }
+  }
+  return peers;
+}
+
+/** Apply only the Node peer fields pnpm wrote, leaving other extension entries in place. */
+export function applyApprovedBuildNodePeers(
+  content: string,
+  peers: ReadonlyMap<string, string>,
+): string {
+  if (peers.size === 0) return content;
+  const doc = tryParse(content);
+  if (!doc) return content;
+  for (const [selector, range] of peers) {
+    doc.setIn(['packageExtensions', selector, 'peerDependencies', 'node'], range);
+    doc.setIn(['packageExtensions', selector, 'peerDependenciesMeta', 'node', 'optional'], true);
+  }
+  return serializeDoc(doc, content);
 }
 
 /** Merge pnpm approve-builds decisions from `current` into `desired`. */

@@ -46,10 +46,15 @@ async function runWithBuildApproval(
         'Build scripts need a decision. Run pnpm approve-builds in the target workspace and rerun this tool, or run this tool in an interactive terminal. --force does not approve builds.',
       );
     }
+    const beforeApproval = new Map(
+      state.configuration
+        .getSnapshots()
+        .map((snapshot) => [snapshot.path, snapshot.readWorkspaceYaml()]),
+    );
     logger.warn('pnpm requires a build-script decision. Opening pnpm approve-builds...');
     await pnpm.runInteractive(['approve-builds']);
     state.configuration.refreshRootWorkspaceYaml(logger, 'pnpm approve-builds');
-    state.configuration.preserveApprovedBuilds(logger);
+    state.configuration.preserveApprovedBuilds(logger, beforeApproval);
     await pnpm.run(args);
   }
 }

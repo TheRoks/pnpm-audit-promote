@@ -1,7 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Logger } from '../logger';
-import { mergeApprovedBuildSettings, preservePrunedAuditIgnore } from '../workspaceYaml';
+import {
+  applyApprovedBuildNodePeers,
+  mergeApprovedBuildSettings,
+  preservePrunedAuditIgnore,
+  readApprovedBuildNodePeers,
+} from '../workspaceYaml';
 import type { PnpmCapabilities } from '../pnpmCapabilities';
 import { WorkspaceReadError } from '../errors';
 import { restoreMinimumReleaseAgeExclude } from '../releaseAgeExclude';
@@ -15,6 +20,7 @@ export class WorkspaceYamlSnapshot {
   desiredWorkspaceYaml = '';
   yamlEol: '\r\n' | '\n' = '\n';
   originalWorkspaceYaml = '';
+  private readonly approvedBuildNodePeers = new Map<string, string>();
 
   constructor(path: string, mutations = new WorkspaceMutations(pathFromWorkspaceYaml(path))) {
     this.path = path;
@@ -113,9 +119,18 @@ export class WorkspaceYamlSnapshot {
     logger.detail('Preserved pnpm 12 pruning of stale `audit.ignore` entries.');
   }
 
-  preserveApprovedBuilds(logger: Logger): boolean {
+  preserveApprovedBuilds(logger: Logger, beforeApproval?: string): boolean {
     if (!this.hasWorkspaceYaml) return false;
-    const updated = mergeApprovedBuildSettings(this.desiredWorkspaceYaml, this.readWorkspaceYaml());
+    const current = this.readWorkspaceYaml();
+    if (beforeApproval !== undefined) {
+      for (const [selector, range] of readApprovedBuildNodePeers(beforeApproval, current)) {
+        this.approvedBuildNodePeers.set(selector, range);
+      }
+    }
+    const updated = applyApprovedBuildNodePeers(
+      mergeApprovedBuildSettings(this.desiredWorkspaceYaml, current),
+      this.approvedBuildNodePeers,
+    );
     if (updated === this.desiredWorkspaceYaml) return false;
     this.writeDesiredWorkspaceYaml(updated);
     logger.detail('Preserved build-script decisions recorded by pnpm approve-builds.');
@@ -131,10 +146,11 @@ export class WorkspaceYamlSnapshot {
       throw new WorkspaceReadError(this.path, error);
     }
 
-    const content =
+    const buildSettings =
       current === null
         ? (original ?? '')
         : mergeApprovedBuildSettings(original ?? '', current, false);
+    const content = applyApprovedBuildNodePeers(buildSettings, this.approvedBuildNodePeers);
     const shouldExist = original !== null || content.length > 0;
     if (shouldExist) {
       this.mutations.writeTextFile(this.path, content);

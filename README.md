@@ -156,8 +156,9 @@ the desired workspace configuration.
 If a phase fails after the initial snapshot, the tool restores the original
 lockfile, workspace YAML, and in-scope `package.json` files before returning
 the error. It keeps build-script decisions recorded through `pnpm
-approve-builds`. `node_modules` is not restored; run `pnpm install` before
-resuming work.
+approve-builds`, including optional Node peer entries pnpm 12.30 can add for
+native dependencies in mixed-Node workspaces. Run `pnpm install` to rebuild
+`node_modules` before resuming work.
 
 ### Concrete example
 

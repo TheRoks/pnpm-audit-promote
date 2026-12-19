@@ -87,6 +87,20 @@ With pnpm 12.30 or newer, update mode honors `update.changeset`. A generated
 changeset is kept after successful refresh and rolled back with dependency
 changes if a later phase fails.
 
+#### Preparing and checking a workspace
+
+- Use `pnpm catalog migrate` on pnpm 12.23+ to move dependency specifiers
+  shared across workspace projects into the default catalog. Review the
+  manifest changes and run `pnpm install` to update the lockfile. [Catalogs][pnpm-catalogs]
+- Use `pnpm audit deprecations` on pnpm 12.24+ to list installed packages
+  marked deprecated by their registries. [Audit diagnostics][pnpm-audit-cli]
+- Use `pnpm audit engines` on pnpm 12.24+ to check installed dependencies
+  against the Node.js version and platform pnpm uses. [Audit diagnostics][pnpm-audit-cli]
+
+Run these commands separately from the advisory-driven refresh.
+
+[pnpm-audit-cli]: https://pnpm.io/cli/audit
+
 The target directory qualifies as a workspace root when **any** of the following are present:
 
 - `pnpm-workspace.yaml`, or

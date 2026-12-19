@@ -1,3 +1,4 @@
+import { getSimpleWorkspaceOverrideName } from '../workspaceOverrides';
 import semver from 'semver';
 import { isScalar, type Pair } from 'yaml';
 import type { Logger } from '../logger';
@@ -11,7 +12,6 @@ import {
   removeWorkspaceOverrideRules,
   serializeDoc,
 } from '../workspaceYaml';
-import { getBarePackageName } from '../semverUtil';
 import {
   isExcludedByReleaseAge,
   parseMinimumReleaseAgeExclude,
@@ -81,7 +81,11 @@ export async function guardWorkspaceOverrideReleaseAge(
       continue;
     }
 
-    const name = getBarePackageName(key);
+    const name = getSimpleWorkspaceOverrideName(key, val);
+    if (!name) {
+      keepItems.push(item);
+      continue;
+    }
     const referenceVersion = semver.valid(val) ?? semver.minVersion(val)?.version ?? null;
     if (isExcludedByReleaseAge(name, referenceVersion, excludeEntries)) {
       keepItems.push(item);

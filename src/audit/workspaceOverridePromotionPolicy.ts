@@ -1,3 +1,4 @@
+import { getSimpleWorkspaceOverrideName } from '../workspaceOverrides';
 import semver from 'semver';
 import { isMap, isScalar, type Pair } from 'yaml';
 import { applyCatalogUpdatesToDoc, readCatalog } from '../catalog';
@@ -50,7 +51,8 @@ export function planAuditOverridesIntoCatalog(
   for (const item of overridesNode.items) {
     const key = isScalar(item.key) ? String(item.key.value) : null;
     const val = isScalar(item.value) ? String(item.value.value) : null;
-    if (key === null || val === null) {
+    const target = key === null || val === null ? null : getSimpleWorkspaceOverrideName(key, val);
+    if (key === null || val === null || !target) {
       keepItems.push(item);
       continue;
     }
@@ -72,7 +74,7 @@ export function planAuditOverridesIntoCatalog(
     // override selector, promote the fix specifier into the catalog. Keep a
     // range as a range so later compatible releases remain eligible.
     if (!isPlainPackageName(key)) {
-      const bareName = getBarePackageName(key);
+      const bareName = target;
       if (catalogNames.has(bareName)) {
         const keyRange = key.slice(bareName.length + 1); // strip `name@`
         const catalogVer = catalogVersions.get(bareName);
@@ -147,7 +149,8 @@ function collapseQualifiedYamlOverrides(items: Pair[]): { items: Pair[]; changed
     if (key === null || val === null) continue;
     if (isPlainPackageName(key)) continue;
 
-    const bare = getBarePackageName(key);
+    const bare = getSimpleWorkspaceOverrideName(key, val);
+    if (!bare) continue;
     const keyRange = key.slice(bare.length + 1);
     const normalized = normalizeRange(keyRange);
     if (!normalized) continue;

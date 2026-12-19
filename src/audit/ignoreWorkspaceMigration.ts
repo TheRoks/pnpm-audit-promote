@@ -1,8 +1,14 @@
+import { isScalar } from 'yaml';
 import * as fs from 'node:fs';
-import { parseWorkspaceDoc, removeWorkspaceOverrideRules, serializeDoc } from '../workspaceYaml';
+import {
+  getWorkspaceOverrideRules,
+  parseWorkspaceDoc,
+  removeWorkspaceOverrideRules,
+  serializeDoc,
+} from '../workspaceYaml';
 import type { Logger } from '../logger';
 import type { WorkspaceYamlSnapshot } from '../workspace/yamlSnapshot';
-import { readWorkspaceOverrides } from '../workspaceOverrides';
+import { getSimpleWorkspaceOverrideName, readWorkspaceOverrides } from '../workspaceOverrides';
 import {
   formatForPath,
   readPackageManifest,
@@ -47,7 +53,11 @@ export function migrateYamlOverridesToPackageJson(
   if (!yaml.hasWorkspaceYaml) return false;
 
   const yamlText = yaml.readWorkspaceYaml();
-  const yamlOverrides = readWorkspaceOverrides(yamlText);
+  const yamlOverrides = new Map(
+    [...readWorkspaceOverrides(yamlText)].filter(([selector, value]) =>
+      getSimpleWorkspaceOverrideName(selector, value),
+    ),
+  );
   if (yamlOverrides.size === 0) return false;
 
   const pjPath = workspace.rootPackageJson;
@@ -88,8 +98,12 @@ export function migrateYamlOverridesToPackageJson(
   // Strip overrides from yaml document so we don't double-apply on a
   // subsequent run that picks up both files.
   const doc = parseWorkspaceDoc(yamlText);
-  if (!doc) return false;
-  removeWorkspaceOverrideRules(doc);
+  const rules = doc && getWorkspaceOverrideRules(doc);
+  if (!doc || !rules) return false;
+  rules.items = rules.items.filter(
+    ({ key }) => !isScalar(key) || !yamlOverrides.has(String(key.value)),
+  );
+  if (rules.items.length === 0) removeWorkspaceOverrideRules(doc);
   let newYaml = serializeDoc(doc, yamlText);
   // yaml@2 stringifies an empty document as `{}\n` — collapse that back to
   // an empty string so we can decide whether to delete the file entirely.

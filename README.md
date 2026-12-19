@@ -133,7 +133,7 @@ A minimal end-to-end fixture lives under [`examples/basic`](./examples/basic/) â
 
 1. Ask for confirmation, then snapshot the lockfile, workspace YAML, and in-scope package manifests.
 2. Capture the initial advisory state before removing existing overrides.
-3. Remove the lockfile and `node_modules`, then strip workspace and package-manifest overrides.
+3. Remove the lockfile and `node_modules`, then strip single-package semver workspace rules and package-manifest overrides. Keep workspace rules that use scoped selectors or non-semver values.
 4. Run `pnpm install` and optional `pnpm dedupe`.
 5. When audit is enabled, plan direct-dependency fixes from the post-cleanup audit. Apply safe catalog and package-manifest bumps, then reinstall if they changed.
 6. Run `pnpm audit --fix`, validate generated overrides against published versions and release-age settings, and promote catalog-eligible fixes.

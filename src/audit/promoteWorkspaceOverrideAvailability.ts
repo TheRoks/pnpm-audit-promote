@@ -1,10 +1,9 @@
-import semver from 'semver';
+import { getSimpleWorkspaceOverrideName } from '../workspaceOverrides';
 import { isScalar } from 'yaml';
 import type { Logger } from '../logger';
 import type { PnpmCaptureRunner } from '../pnpm';
 import type { WorkspaceYamlSnapshot } from '../workspace/yamlSnapshot';
 import { getWorkspaceOverrideRules, parseWorkspaceDoc } from '../workspaceYaml';
-import { getBarePackageName, normalizeRange } from '../semverUtil';
 import { getAvailableVersions } from './registry';
 import { planWorkspaceOverrideAvailability } from './overrideAvailabilityPolicy';
 
@@ -30,9 +29,8 @@ export async function guardWorkspaceOverrideAvailability(
   for (const item of overrides.items) {
     const key = isScalar(item.key) ? String(item.key.value) : null;
     const value = isScalar(item.value) ? String(item.value.value) : null;
-    if (key === null || value === null || (!semver.valid(value) && !normalizeRange(value)))
-      continue;
-    const name = getBarePackageName(key);
+    if (key === null || value === null) continue;
+    const name = getSimpleWorkspaceOverrideName(key, value);
     if (name) names.add(name);
   }
   if (names.size === 0) return;

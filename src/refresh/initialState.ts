@@ -62,8 +62,8 @@ export async function captureInitialState(
 
   // Capture the TRUE initial vulnerability state — i.e. the audit result
   // with any existing overrides still applied. If we ran this after the
-  // cleanup phase, every existing override would be stripped first and
-  // its masked vulnerabilities would resurface, only to be "fixed" again
+  // cleanup phase, regenerated override rules would be stripped first and
+  // their masked vulnerabilities would resurface, only to be "fixed" again
   // when audit-fix re-adds the same overrides. That would inflate the
   // "vulnerabilities fixed" count with non-changes.
   let initialAdvisories: AdvisorySummary[] = [];

@@ -317,6 +317,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
   patched range and the registry version list is available, the bump SHALL
   be skipped. The minimum of the patched range SHALL be used only when the
   registry version list is unavailable.
+- **REQ-AUDIT-015** — Direct-dependency version parsing SHALL accept valid
+  SemVer build metadata and prerelease identifiers. Valid versions SHALL be
+  ordered by SemVer precedence.
 
 ## PNPM10 — pnpm 10 specific behavior
 

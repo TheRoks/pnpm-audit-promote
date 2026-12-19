@@ -5,6 +5,10 @@ import semver from 'semver';
  * Returns -1, 0, or 1 — `a` relative to `b`.
  */
 export function compareSemVer(a: string, b: string): number {
+  const exactA = semver.parse(a);
+  const exactB = semver.parse(b);
+  if (exactA && exactB) return semver.compare(exactA, exactB);
+
   const ca = semver.coerce(a, { includePrerelease: true });
   const cb = semver.coerce(b, { includePrerelease: true });
   if (ca && cb) {

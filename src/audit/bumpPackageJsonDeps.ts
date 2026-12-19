@@ -57,24 +57,10 @@ export function extractVersionPrefix(
 ): ParsedVersion | null {
   if (!versionField || !versionField.trim()) return null;
   const v = versionField.trim();
-  // Reject anything that looks like a non-range specifier protocol or complex range.
-  if (/^(catalog:|workspace:|file:|link:|git\+|https?:|github:|bitbucket:|gitlab:)/i.test(v))
-    return null;
-  if (/[\s*x|><=]/.test(v)) return null;
-
-  const prefix = v[0] === '^' || v[0] === '~' ? (v[0] as '^' | '~') : '';
+  const prefix = v[0] === '^' || v[0] === '~' ? v[0] : '';
   const bare = prefix ? v.slice(1) : v;
 
-  // Must be a valid concrete semver (not a range).
-  if (!semver.valid(semver.coerce(bare)) || semver.validRange(bare) !== bare) return null;
-  // Reject if it's a range-only expression (e.g. "1.x.0" coerces but isn't concrete).
-  const coerced = semver.coerce(bare);
-  if (!coerced) return null;
-  // Ensure the bare string really is the exact coerced version (no wildcards slipped through).
-  if (coerced.version !== bare && !bare.match(/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/))
-    return null;
-
-  return { prefix, bare };
+  return semver.valid(bare) ? { prefix, bare } : null;
 }
 
 export interface PackageJsonDepBump {

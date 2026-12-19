@@ -83,6 +83,10 @@ For pnpm 12, `audit.ignore` takes precedence over `auditConfig.ignoreGhsas`; pnp
 
 The optional `--audit-fix-mode update` selects pnpm's lockfile-update strategy. It requires pnpm 11 or newer and bypasses audit override generation, so the default `override` mode remains the recommended choice when catalog promotion is desired. The programmatic API accepts the same option as `auditFixMode: 'update'`.
 
+With pnpm 12.30 or newer, update mode honors `update.changeset`. A generated
+changeset is kept after successful refresh and rolled back with dependency
+changes if a later phase fails.
+
 The target directory qualifies as a workspace root when **any** of the following are present:
 
 - `pnpm-workspace.yaml`, or

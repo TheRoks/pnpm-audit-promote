@@ -10,6 +10,7 @@ import { syncPackageJsonOverridesIntoCatalog } from '../audit/promotePackageJson
 import { guardWorkspaceOverrideReleaseAge, type BlockedOverride } from '../audit/releaseAge';
 import { readReleaseAgeReferenceTime } from '../audit/releaseAgePolicy';
 import type { AuditFixMode } from './types';
+import { runAuditUpdate } from './auditChangeset';
 
 type AuditPhasePnpm = PnpmCommandRunner & PnpmCaptureRunner;
 
@@ -27,7 +28,12 @@ export async function runAuditFixPhase(
 ): Promise<BlockedOverride[]> {
   logger.step('Apply pnpm audit fixes');
   const auditArgs = getAuditFixArgs(state.pnpmCapabilities, options.mode);
-  const code = await pnpm.runAllowFail(auditArgs);
+  const code =
+    options.mode === 'update' &&
+    state.pnpmCapabilities.supportsAuditUpdateChangesets &&
+    !state.dryRun
+      ? await runAuditUpdate(state, pnpm, logger, auditArgs)
+      : await pnpm.runAllowFail(auditArgs);
   logger.detail(`pnpm ${auditArgs.join(' ')} completed with exit code ${code}.`);
 
   // pnpm 11/12 can create the root workspace file or update an included owner.

@@ -7,6 +7,7 @@ export interface PnpmCapabilities {
   readonly minor: number | null;
   readonly auditFixRequiresExplicitMode: boolean;
   readonly supportsAuditUpdate: boolean;
+  readonly supportsAuditUpdateChangesets: boolean;
   readonly supportsCanonicalAuditConfig: boolean;
   readonly supportsLegacyIgnoreCves: boolean;
   readonly supportsAuditIgnorePrune: boolean;
@@ -29,6 +30,7 @@ export function resolvePnpmCapabilities(version: string | null): PnpmCapabilitie
     minor,
     auditFixRequiresExplicitMode: major !== null && major >= 11,
     supportsAuditUpdate: major !== null && major >= 11,
+    supportsAuditUpdateChangesets: parsed !== null && semver.gte(parsed, '12.30.0'),
     // Unknown versions retain the previous best-effort canonical-config behavior.
     supportsCanonicalAuditConfig:
       major === null || major >= 12 || (major === 11 && (minor ?? 0) >= 16),

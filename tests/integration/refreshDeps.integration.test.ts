@@ -30,6 +30,12 @@ import {
 describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real pnpm', () => {
   const localMajor = detectPnpmMajor();
   const localVersion = detectPnpmVersion();
+  const wantVersion = process.env['INTEGRATION_PNPM_VERSION'];
+  if (wantVersion && localVersion !== wantVersion) {
+    throw new Error(
+      `[integration] Expected pnpm ${wantVersion}, but pnpm --version reports ${localVersion ?? 'unavailable'}.`,
+    );
+  }
   const wantMajor = expectedPnpmMajor();
   const hasMajorMismatch = wantMajor != null && localMajor != null && wantMajor !== localMajor;
   if (wantMajor != null && localMajor !== wantMajor) {
@@ -162,7 +168,7 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
 
   describe.skipIf(hasMajorMismatch || localMajor !== 12)('pnpm 12', () => {
     it('REQ-INT-PNPM12-001, REQ-PNPM12-010: promotes a catalog fix and preserves release-age settings', async () => {
-      ws = setupRealWorkspace('v12-direct-vuln');
+      ws = setupRealWorkspace('v12-direct-vuln', localVersion);
 
       const result = await refreshDeps({
         path: ws.root,
@@ -193,7 +199,7 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
     });
 
     it('REQ-INT-PNPM12-002, REQ-WORKSPACE-010: adopts workspace yaml generated from package.json workspaces', async () => {
-      ws = setupRealWorkspace('v12-workspaces-autocreate');
+      ws = setupRealWorkspace('v12-workspaces-autocreate', localVersion);
 
       const result = await refreshDeps({
         path: ws.root,
@@ -212,7 +218,7 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
       'pnpm 12.15 delegated settings',
       () => {
         it('REQ-INT-PNPM12-003: writes a delegated catalog to its owner and preserves include mappings', async () => {
-          ws = setupRealWorkspace('v12-delegated-config');
+          ws = setupRealWorkspace('v12-delegated-config', localVersion);
 
           const result = await refreshDeps({
             path: ws.root,
@@ -244,13 +250,7 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
         });
 
         it('REQ-INT-PNPM12-004: stops before cleanup when an audit setting is owned by a config dependency', async () => {
-          ws = setupRealWorkspace('v12-workspaces-autocreate');
-          const rootPackagePath = path.join(ws.root, 'package.json');
-          const rootPackage = JSON.parse(fs.readFileSync(rootPackagePath, 'utf8')) as {
-            packageManager?: string;
-          };
-          rootPackage.packageManager = 'pnpm@12.15.0';
-          fs.writeFileSync(rootPackagePath, `${JSON.stringify(rootPackage, null, 2)}\n`);
+          ws = setupRealWorkspace('v12-workspaces-autocreate', localVersion);
           fs.writeFileSync(
             path.join(ws.root, 'pnpm-workspace.yaml'),
             [
@@ -291,7 +291,7 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
         });
 
         it('REQ-INT-PNPM12-006: bumps package.json5 and package.yaml dependencies in place', async () => {
-          ws = setupRealWorkspace('v12-manifest-formats');
+          ws = setupRealWorkspace('v12-manifest-formats', localVersion);
 
           const result = await refreshDeps({
             path: ws.root,

@@ -10,6 +10,19 @@
 - Add opt-in `auditFixMode: 'update'` / `--audit-fix-mode update` for pnpm 11+.
 - Exercise pnpm 12 in real-pnpm integration coverage, including macOS and Windows.
 
+## [1.11.1](https://github.com/TheRoks/pnpm-audit-promote/compare/v1.11.0...v1.11.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **pnpm12:** honor native audit release-age policy ([#164](https://github.com/TheRoks/pnpm-audit-promote/issues/164)) ([ca7ba3a](https://github.com/TheRoks/pnpm-audit-promote/commit/ca7ba3a7600d63746cd38330a671ae959906d3bd))
+* **pnpm12:** preserve grouped catalog and override policies ([#161](https://github.com/TheRoks/pnpm-audit-promote/issues/161)) ([3efade4](https://github.com/TheRoks/pnpm-audit-promote/commit/3efade415b7b4b0738adf1ba57ce931730acfbd0))
+* **pnpm12:** preserve scoped workspace overrides ([#163](https://github.com/TheRoks/pnpm-audit-promote/issues/163)) ([f1e7c32](https://github.com/TheRoks/pnpm-audit-promote/commit/f1e7c32035dcbfcffd1ec6c1406e09f621845ee5))
+* **pnpm12:** read distributed patch configuration ([#165](https://github.com/TheRoks/pnpm-audit-promote/issues/165)) ([6002142](https://github.com/TheRoks/pnpm-audit-promote/commit/600214250218e94f5da9751785205dac3fa998b9))
+* **pnpm12:** reconcile changesets from audit updates ([#167](https://github.com/TheRoks/pnpm-audit-promote/issues/167)) ([c58f703](https://github.com/TheRoks/pnpm-audit-promote/commit/c58f70373bef74108a8507a455dfd2d5a7ab792b))
+* **pnpm12:** retain native build approval extensions ([#166](https://github.com/TheRoks/pnpm-audit-promote/issues/166)) ([2d8962d](https://github.com/TheRoks/pnpm-audit-promote/commit/2d8962d630f99a0372a95af1f08148832b417605))
+* **workspace:** guard symlinked lockfiles before refresh ([#168](https://github.com/TheRoks/pnpm-audit-promote/issues/168)) ([74886f8](https://github.com/TheRoks/pnpm-audit-promote/commit/74886f81233b55238aab6416d843f464d7e51530))
+
 ## [1.11.0](https://github.com/TheRoks/pnpm-audit-promote/compare/v1.10.3...v1.11.0) (2026-11-13)
 
 

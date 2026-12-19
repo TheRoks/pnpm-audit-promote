@@ -1,11 +1,16 @@
 import semver from 'semver';
-import { isMap, isScalar, type Pair } from 'yaml';
+import { isScalar, type Pair } from 'yaml';
 import type { Logger } from '../logger';
 import type { PnpmCaptureRunner } from '../pnpm';
 import { fetchPublishTimes } from './releaseAgeRegistry';
 import { getAvailableVersions } from './registry';
 import type { WorkspaceYamlSnapshot } from '../workspace/yamlSnapshot';
-import { parseWorkspaceDoc, serializeDoc } from '../workspaceYaml';
+import {
+  getWorkspaceOverrideRules,
+  parseWorkspaceDoc,
+  removeWorkspaceOverrideRules,
+  serializeDoc,
+} from '../workspaceYaml';
 import { getBarePackageName } from '../semverUtil';
 import {
   isExcludedByReleaseAge,
@@ -57,8 +62,8 @@ export async function guardWorkspaceOverrideReleaseAge(
 
   const doc = parseWorkspaceDoc(current);
   if (!doc) return [];
-  const overridesNode = doc.get('overrides', true);
-  if (!isMap(overridesNode)) return [];
+  const overridesNode = getWorkspaceOverrideRules(doc);
+  if (!overridesNode) return [];
 
   const excludeEntries = parseMinimumReleaseAgeExclude(policyYaml);
   const now = options.now ?? new Date();
@@ -120,7 +125,7 @@ export async function guardWorkspaceOverrideReleaseAge(
   if (dropped.length === 0) return [];
 
   if (keepItems.length === 0) {
-    doc.delete('overrides');
+    removeWorkspaceOverrideRules(doc);
   } else {
     overridesNode.items = keepItems;
   }

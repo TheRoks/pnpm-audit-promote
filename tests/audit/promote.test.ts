@@ -33,6 +33,24 @@ function writeWorkspace(yaml: string, pkgJson?: string): WorkspaceState {
 }
 
 describe('override promotion plans', () => {
+  it('REQ-PNPM12-011: promotes grouped override rules and keeps the empty rules map', () => {
+    const yaml = [
+      'catalog:',
+      '  unused: ignore',
+      '  entries:',
+      '    lodash: 4.17.20',
+      'overrides:',
+      '  unused: warn',
+      '  rules:',
+      '    lodash: 4.17.21',
+      '',
+    ].join('\n');
+    const plan = planAuditOverridesIntoCatalog(yaml);
+    expect(plan.promotions).toEqual(new Map([['lodash', '4.17.21']]));
+    expect(plan.yaml).toContain('  entries:\n    lodash: 4.17.21');
+    expect(plan.yaml).toContain('overrides:\n  unused: warn\n  rules: {}');
+  });
+
   it('REQ-OVERRIDES-001: plans workspace catalog promotion without applying filesystem effects', () => {
     const yaml = "catalog:\n  vite: '6.3.5'\n\noverrides:\n  'vite@<=6.4.1': '>=6.4.2'\n";
 

@@ -43,7 +43,10 @@ function tryParse(yaml: string): Doc | null {
 function getCatalogMaps(doc: Doc): YAMLMap[] {
   const out: YAMLMap[] = [];
   const top = doc.get(CATALOG_KEY, true);
-  if (isMap(top)) out.push(top);
+  if (isMap(top)) {
+    const entries = top.get('entries', true);
+    out.push(isMap(entries) ? entries : top);
+  }
   const named = doc.get(CATALOGS_KEY, true);
   if (isMap(named)) {
     for (const item of named.items) {

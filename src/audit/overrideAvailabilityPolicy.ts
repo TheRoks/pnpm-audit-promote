@@ -1,7 +1,12 @@
 import semver from 'semver';
-import { isMap, isScalar, type Pair } from 'yaml';
+import { isScalar, type Pair } from 'yaml';
 import { readCatalog } from '../catalog';
-import { parseWorkspaceDoc, serializeDoc } from '../workspaceYaml';
+import {
+  getWorkspaceOverrideRules,
+  parseWorkspaceDoc,
+  removeWorkspaceOverrideRules,
+  serializeDoc,
+} from '../workspaceYaml';
 import { getBarePackageName, isPlainPackageName, normalizeRange } from '../semverUtil';
 
 export interface OverrideAvailabilityDiagnostic {
@@ -33,8 +38,8 @@ export function planWorkspaceOverrideAvailability(input: {
   const doc = parseWorkspaceDoc(current);
   if (!doc) return { yaml: current, changed: false, diagnostics };
 
-  const overridesNode = doc.get('overrides', true);
-  if (!isMap(overridesNode)) return { yaml: current, changed: false, diagnostics };
+  const overridesNode = getWorkspaceOverrideRules(doc);
+  if (!overridesNode) return { yaml: current, changed: false, diagnostics };
 
   const { names: catalogNames, versions: catalogVersions } = input.catalog ?? readCatalog(current);
   const eligible = new Map<Pair, { name: string; catalogPromotionEligible: boolean }>();
@@ -148,7 +153,7 @@ export function planWorkspaceOverrideAvailability(input: {
   }
 
   if (!changed) return { yaml: current, changed: false, diagnostics };
-  if (keepItems.length === 0) doc.delete('overrides');
+  if (keepItems.length === 0) removeWorkspaceOverrideRules(doc);
   else overridesNode.items = keepItems;
   return { yaml: serializeDoc(doc, current), changed: true, diagnostics };
 }

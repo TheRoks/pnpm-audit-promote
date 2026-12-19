@@ -418,6 +418,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
 - **REQ-PNPM12-010** — pnpm 12 audit fixes SHALL preserve the user's
   `minimumReleaseAge` and `minimumReleaseAgeExclude` configuration across
   the run.
+- **REQ-PNPM12-011** — The CLI SHALL read and update `catalog.entries` and
+  `overrides.rules` in pnpm 12.24+ grouped settings and preserve sibling policy
+  fields, including when those settings are delegated through `include`.
 
 ## SUMMARY — run summary output
 

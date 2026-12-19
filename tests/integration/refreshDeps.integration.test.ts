@@ -249,6 +249,74 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
           expect(policy.minimumReleaseAgeExclude).toEqual(['@scope/*']);
         });
 
+        it.skipIf(!localVersion || !semver.gte(localVersion, '12.24.0'))(
+          'REQ-PNPM12-011: refreshes grouped settings in their owners and keeps policy keys',
+          async () => {
+            ws = setupRealWorkspace('v12-delegated-config', localVersion);
+            const rootPath = path.join(ws.root, 'pnpm-workspace.yaml');
+            const catalogPath = path.join(ws.root, 'config', 'catalog.yaml');
+            const policyPath = path.join(ws.root, 'config', 'policy.yaml');
+            const rootYaml = ws
+              .readWorkspaceYaml()
+              .replace(
+                '[catalog]',
+                '[catalog, catalog.unused, catalog.mode, catalog.defaultSaveTarget]',
+              )
+              .replace('overrides]', 'overrides, overrides.unused]');
+            fs.writeFileSync(rootPath, rootYaml);
+            fs.writeFileSync(
+              catalogPath,
+              [
+                'catalog:',
+                '  mode: manual',
+                '  defaultSaveTarget: default',
+                '  unused: ignore',
+                '  entries:',
+                '    lodash: 4.17.20',
+                '',
+              ].join('\n'),
+            );
+            const policyYaml = fs
+              .readFileSync(policyPath, 'utf8')
+              .replace(
+                'overrides: {}',
+                'overrides:\n  unused: ignore\n  rules:\n    lodash: 4.17.20',
+              );
+            fs.writeFileSync(policyPath, policyYaml);
+
+            const result = await refreshDeps({
+              path: ws.root,
+              force: true,
+              logger: silentLogger,
+              summary: false,
+            });
+
+            const catalog = YAML.parse(fs.readFileSync(catalogPath, 'utf8')) as {
+              catalog: { entries: Record<string, string> };
+            };
+            const policy = YAML.parse(fs.readFileSync(policyPath, 'utf8')) as {
+              overrides: unknown;
+            };
+            expect(ws.readWorkspaceYaml()).toBe(rootYaml);
+            expect(catalog.catalog).toMatchObject({
+              mode: 'manual',
+              defaultSaveTarget: 'default',
+              unused: 'ignore',
+            });
+            expect(
+              compareSemver(catalog.catalog.entries['lodash']!, '4.17.21'),
+            ).toBeGreaterThanOrEqual(0);
+            expect(policy.overrides).toEqual({ unused: 'ignore', rules: {} });
+            expect(result.catalogChanges.map(({ name }) => name)).toEqual(['lodash']);
+            expect(result.overrideChanges).toContainEqual({
+              selector: 'lodash',
+              before: '4.17.20',
+              kind: 'removed',
+              source: 'workspace',
+            });
+          },
+        );
+
         it('REQ-INT-PNPM12-004: stops before cleanup when an audit setting is owned by a config dependency', async () => {
           ws = setupRealWorkspace('v12-workspaces-autocreate', localVersion);
           fs.writeFileSync(

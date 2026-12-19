@@ -1,4 +1,11 @@
-import { parseDocument, parse as parseYaml, type Document, type ParsedNode } from 'yaml';
+import {
+  isMap,
+  parseDocument,
+  parse as parseYaml,
+  type Document,
+  type ParsedNode,
+  type YAMLMap,
+} from 'yaml';
 
 export type WorkspaceYamlDocument = Document.Parsed<ParsedNode, true>;
 
@@ -87,6 +94,21 @@ function parseWorkspaceYaml(yaml: string): Record<string, unknown> | null {
 /** Re-export `parseDocument` wrapper for callers that need a parsed doc. */
 export function parseWorkspaceDoc(yaml: string): WorkspaceYamlDocument | null {
   return tryParse(yaml);
+}
+
+/** Both pnpm's flat override map and the grouped form expose the same rule pairs. */
+export function getWorkspaceOverrideRules(doc: WorkspaceYamlDocument): YAMLMap | undefined {
+  const overrides = doc.get('overrides', true);
+  if (!isMap(overrides)) return undefined;
+  const rules = overrides.get('rules', true);
+  return isMap(rules) ? rules : overrides;
+}
+
+/** An empty grouped map must keep `rules: {}` so pnpm still reads sibling policy keys. */
+export function removeWorkspaceOverrideRules(doc: WorkspaceYamlDocument): void {
+  const rules = doc.getIn(['overrides', 'rules'], true);
+  if (isMap(rules)) rules.items = [];
+  else doc.delete('overrides');
 }
 
 /** Merge pnpm approve-builds decisions from `current` into `desired`. */

@@ -133,6 +133,7 @@ export class WorkspaceConfiguration {
       return this.rootYaml.desiredWorkspaceYaml || this.rootYaml.readWorkspaceYaml();
     const effective: ConfigMap = {};
     const catalogs: ConfigMap = {};
+    let defaultCatalogSettings: ConfigMap | undefined;
     for (const source of this.sources) {
       if (source.snapshot) source.content = source.snapshot.readWorkspaceYaml();
       source.config = parseConfig(source.content, source.name);
@@ -150,8 +151,11 @@ export class WorkspaceConfiguration {
       }
       const defaultCatalog = asRecord(config['catalog']);
       if (defaultCatalog) {
+        const { entries, ...settings } = defaultCatalog;
+        const groupedEntries = asRecord(entries);
+        if (groupedEntries) defaultCatalogSettings = settings;
         const current = asRecord(catalogs['default']) ?? {};
-        Object.assign(current, defaultCatalog);
+        Object.assign(current, groupedEntries ?? defaultCatalog);
         catalogs['default'] = current;
       }
       const named = asRecord(config['catalogs']);
@@ -165,7 +169,9 @@ export class WorkspaceConfiguration {
     }
 
     if (Object.hasOwn(catalogs, 'default')) {
-      effective['catalog'] = catalogs['default'];
+      effective['catalog'] = defaultCatalogSettings
+        ? { ...defaultCatalogSettings, entries: catalogs['default'] }
+        : catalogs['default'];
       delete catalogs['default'];
     }
     if (Object.keys(catalogs).length > 0) effective['catalogs'] = catalogs;
@@ -445,7 +451,17 @@ function getDefinedSettings(config: ConfigMap): string[] {
   const settings = Object.keys(config).filter(
     (setting) => setting !== 'catalog' && setting !== 'catalogs',
   );
-  if (asRecord(config['catalog'])) settings.push('catalogs.default');
+  const defaultCatalog = asRecord(config['catalog']);
+  if (defaultCatalog) settings.push('catalogs.default');
+  if (asRecord(defaultCatalog?.['entries'])) {
+    for (const key of ['unused', 'mode', 'defaultSaveTarget']) {
+      if (Object.hasOwn(defaultCatalog ?? {}, key)) settings.push(`catalog.${key}`);
+    }
+  }
+  const overrides = asRecord(config['overrides']);
+  if (asRecord(overrides?.['rules']) && Object.hasOwn(overrides ?? {}, 'unused')) {
+    settings.push('overrides.unused');
+  }
   const catalogs = asRecord(config['catalogs']);
   if (catalogs) settings.push(...Object.keys(catalogs).map((name) => `catalogs.${name}`));
   return settings;
@@ -558,7 +574,8 @@ function asRecord(value: unknown): ConfigMap | null {
 }
 
 function findCatalogName(config: ConfigMap, packageName: string): string {
-  const defaultCatalog = asRecord(config['catalog']);
+  const catalog = asRecord(config['catalog']);
+  const defaultCatalog = asRecord(catalog?.['entries']) ?? catalog;
   if (defaultCatalog && Object.hasOwn(defaultCatalog, packageName)) return 'default';
   const catalogs = asRecord(config['catalogs']);
   if (catalogs) {

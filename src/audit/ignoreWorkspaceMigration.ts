@@ -1,5 +1,5 @@
 import * as fs from 'node:fs';
-import { parseDocument } from 'yaml';
+import { parseWorkspaceDoc, removeWorkspaceOverrideRules, serializeDoc } from '../workspaceYaml';
 import type { Logger } from '../logger';
 import type { WorkspaceYamlSnapshot } from '../workspace/yamlSnapshot';
 import { readWorkspaceOverrides } from '../workspaceOverrides';
@@ -87,9 +87,10 @@ export function migrateYamlOverridesToPackageJson(
 
   // Strip overrides from yaml document so we don't double-apply on a
   // subsequent run that picks up both files.
-  const doc = parseDocument(yamlText);
-  doc.delete('overrides');
-  let newYaml = String(doc);
+  const doc = parseWorkspaceDoc(yamlText);
+  if (!doc) return false;
+  removeWorkspaceOverrideRules(doc);
+  let newYaml = serializeDoc(doc, yamlText);
   // yaml@2 stringifies an empty document as `{}\n` — collapse that back to
   // an empty string so we can decide whether to delete the file entirely.
   if (newYaml.trim() === '{}') newYaml = '';

@@ -152,6 +152,10 @@ A minimal end-to-end fixture lives under [`examples/basic`](./examples/basic/) â
 7. Reinstall and optionally dedupe the post-audit dependency graph.
 8. Capture the final audit state and return or render the run summary.
 
+Refresh requires a regular `pnpm-lock.yaml` when a lockfile exists. It checks
+for symlinked lockfiles before cleanup, including when pnpm itself can update
+the symlink target.
+
 After pnpm commands the tool re-applies the _desired_ `pnpm-workspace.yaml`
 when pnpm rewrites it, preserving user settings and catalog changes. If pnpm
 12.7+ creates the file from `package.json` `workspaces`, that new file becomes

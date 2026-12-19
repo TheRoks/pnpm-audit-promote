@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { SymlinkedLockfileError } from '../../src/errors';
 import { silentLogger } from '../../src/logger';
 import { prepareRun } from '../../src/refresh/prepare';
 import { makeRecordingRunner } from '../helpers/recordingRunner';
@@ -48,5 +49,30 @@ describe('prepareRun pnpm capability resolution', () => {
     expect(prepared.state.configuration.getOwnerSnapshot('overrides')?.path).toBe(
       path.join(tmp, 'config', 'policy.yaml'),
     );
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('lockfile symlink preflight', () => {
+  it('REQ-WORKSPACE-011: leaves linked and dangling lockfiles intact before invoking pnpm', async () => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pap-lockfile-link-'));
+    const workspace = path.join(tmp, 'workspace');
+    const sharedLock = path.join(tmp, 'shared.yaml');
+    const workspaceLock = path.join(workspace, 'pnpm-lock.yaml');
+    fs.mkdirSync(workspace);
+    fs.writeFileSync(path.join(workspace, 'pnpm-workspace.yaml'), 'packages: []\n');
+    fs.writeFileSync(sharedLock, 'lockfileVersion: 9.0\n');
+    fs.symlinkSync(sharedLock, workspaceLock);
+    const { runner, calls } = makeRecordingRunner({}, { version: '12.30.1' });
+    const options = { path: workspace, logger: silentLogger, pnpm: runner };
+
+    await expect(prepareRun(options)).rejects.toBeInstanceOf(SymlinkedLockfileError);
+    expect(fs.readFileSync(sharedLock, 'utf8')).toBe('lockfileVersion: 9.0\n');
+
+    fs.unlinkSync(sharedLock);
+    await expect(prepareRun({ ...options, dryRun: true })).rejects.toBeInstanceOf(
+      SymlinkedLockfileError,
+    );
+    expect(fs.readlinkSync(workspaceLock)).toBe(sharedLock);
+    expect(calls).toEqual([]);
   });
 });

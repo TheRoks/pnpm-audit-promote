@@ -50,6 +50,16 @@ export class EnclosingWorkspaceError extends Error {
   }
 }
 
+/** Refresh replaces the lockfile and therefore requires a regular workspace file. */
+export class SymlinkedLockfileError extends Error {
+  constructor(public readonly filePath: string) {
+    super(
+      `The pnpm lockfile at '${filePath}' is a symlink. Run refresh in a workspace with a regular pnpm-lock.yaml.`,
+    );
+    this.name = 'SymlinkedLockfileError';
+  }
+}
+
 /** Thrown when `pnpm` is not on PATH or fails to launch. */
 export class PnpmNotInstalledError extends Error {
   constructor() {

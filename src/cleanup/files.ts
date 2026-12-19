@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import type { Logger } from '../logger';
+import { SymlinkedLockfileError } from '../errors';
 import type { WorkspacePaths } from '../workspace';
 import type { WorkspaceMutations } from '../workspace/mutations';
 import type { WorkspaceYamlSnapshot } from '../workspace/yamlSnapshot';
@@ -14,7 +15,14 @@ interface FileCleanupWorkspace {
   yaml: Pick<WorkspaceYamlSnapshot, 'dryRun'>;
 }
 
+export function assertReplaceablePnpmLockfile(filePath: string): void {
+  if (fs.lstatSync(filePath, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new SymlinkedLockfileError(filePath);
+  }
+}
+
 export function removePnpmLockFile(state: FileCleanupWorkspace, logger: Logger): void {
+  assertReplaceablePnpmLockfile(state.paths.lockFile);
   logger.step('Remove pnpm lockfile');
   if (fs.existsSync(state.paths.lockFile)) {
     if (state.yaml.dryRun) {

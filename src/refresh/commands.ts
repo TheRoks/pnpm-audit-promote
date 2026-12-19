@@ -13,11 +13,13 @@ export async function runAndRestore(
   await runWithBuildApproval(pnpm, state, logger, args);
 
   state.configuration.refreshRootWorkspaceYaml(logger, `pnpm ${args[0]}`);
-  if (state.configuration.restoreWorkspaceYaml(logger)) {
+  const restored = state.configuration.restoreWorkspaceYaml(logger);
+  if (restored) {
     await runWithBuildApproval(pnpm, state, logger, [...INSTALL_ARGS]);
     state.configuration.refreshRootWorkspaceYaml(logger, 'pnpm install');
     state.configuration.restoreWorkspaceYaml(logger);
   }
+  if (args[0] === 'install' || restored) state.configuration.refreshConfigDependencies();
 }
 
 async function runWithBuildApproval(

@@ -35,6 +35,7 @@ export class WorkspaceConfiguration {
   readonly mutations: WorkspaceMutations;
   private sources: ConfigSource[] = [];
   private enabled = false;
+  private supportsConfigDependencyPatches = false;
 
   constructor(root: string, rootYaml: WorkspaceYamlSnapshot, mutations: WorkspaceMutations) {
     this.root = path.resolve(root);
@@ -52,6 +53,8 @@ export class WorkspaceConfiguration {
   }
 
   initialize(capabilities: PnpmCapabilities): void {
+    this.enabled = false;
+    this.supportsConfigDependencyPatches = capabilities.supportsConfigDependencyPatches;
     this.sources = [
       {
         name: 'pnpm-workspace.yaml',
@@ -141,6 +144,10 @@ export class WorkspaceConfiguration {
       const config = source.config;
       for (const [key, value] of Object.entries(config)) {
         if (key === 'include' || key === 'catalog' || key === 'catalogs') continue;
+        if (key === 'patchedDependencies' && this.supportsConfigDependencyPatches) {
+          effective[key] = { ...asRecord(effective[key]), ...asRecord(value) };
+          continue;
+        }
         effective[key] =
           key === 'packages'
             ? normalizePackageGlobs(
@@ -245,6 +252,15 @@ export class WorkspaceConfiguration {
       const snapshot = source.snapshot ?? this.rootYaml;
       const current = snapshot.readWorkspaceYaml();
       snapshot.writeDesiredWorkspaceYaml(applyCatalogUpdates(current, sourceUpdates));
+    }
+  }
+
+  refreshConfigDependencies(): void {
+    const rootConfig = this.sources[0]?.config ?? {};
+    for (const source of this.sources) {
+      if (source.kind !== 'configDependency') continue;
+      source.content = readConfigDependency(this.root, rootConfig, source.name);
+      source.config = parseConfig(source.content, source.name);
     }
   }
 
@@ -419,6 +435,13 @@ export class WorkspaceConfiguration {
           ? getDefinedSettings(source.config ?? {})
           : source.settings.map(normalizeCatalogSetting);
       for (const setting of settings) {
+        // pnpm 12.30 merges registry-distributed patches with the writable project's patches.
+        if (
+          this.supportsConfigDependencyPatches &&
+          source.kind === 'configDependency' &&
+          setting === 'patchedDependencies'
+        )
+          continue;
         if ([...rootClaims].some((rootSetting) => settingClaimOverlaps(setting, rootSetting))) {
           throw new Error(
             `pnpm setting '${setting}' is defined in pnpm-workspace.yaml and delegated to '${source.name}'.`,
@@ -517,7 +540,13 @@ function readConfigDependency(root: string, rootConfig: ConfigMap, name: string)
   if (!dependencies || !Object.hasOwn(dependencies, name)) {
     throw new Error(`pnpm include source '${name}' is not declared in configDependencies.`);
   }
-  const packagePath = path.join(root, 'node_modules', ...name.split('/'));
+  const packagePath = path.join(root, 'node_modules', '.pnpm-config', ...name.split('/'));
+  if (
+    !/^(?:@[a-z\d._-]+\/)?[a-z\d._-]+$/i.test(name) ||
+    name.split('/').some((part) => part === '.' || part === '..')
+  ) {
+    throw new Error(`Invalid pnpm config dependency name '${name}'.`);
+  }
   const packageJson = path.join(packagePath, 'package.json');
   let packageConfig: unknown;
   try {

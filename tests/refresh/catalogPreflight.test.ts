@@ -33,7 +33,7 @@ describe('delegated catalog ownership preflight', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmp, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
     fs.writeFileSync(path.join(tmp, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n', 'utf8');
-    const dependencyPath = path.join(tmp, 'node_modules', '@test', 'policy');
+    const dependencyPath = path.join(tmp, 'node_modules', '.pnpm-config', '@test', 'policy');
     fs.mkdirSync(dependencyPath, { recursive: true });
     fs.writeFileSync(
       path.join(dependencyPath, 'package.json'),
@@ -82,7 +82,7 @@ describe('delegated catalog ownership preflight', () => {
       ].join('\n'),
       'utf8',
     );
-    const dependencyPath = path.join(tmp, 'node_modules', '@test', 'policy');
+    const dependencyPath = path.join(tmp, 'node_modules', '.pnpm-config', '@test', 'policy');
     fs.mkdirSync(dependencyPath, { recursive: true });
     fs.writeFileSync(
       path.join(dependencyPath, 'package.json'),

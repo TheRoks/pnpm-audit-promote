@@ -75,6 +75,10 @@ With pnpm 12.23 or newer, the tool passes `--no-add-release-age-exclusions`
 for either audit-fix mode. Its override age check uses `referenceTime` from
 workspace settings or `PNPM_CONFIG_REFERENCE_TIME` when configured.
 
+With pnpm 12.30 or newer, config dependencies can contribute security patches
+alongside workspace patches. The CLI reads their installed settings from
+`node_modules/.pnpm-config` and uses pnpm's audit result after reinstalling.
+
 For pnpm 12, `audit.ignore` takes precedence over `auditConfig.ignoreGhsas`; pnpm 12 no longer recognizes the legacy `auditConfig.ignoreCves` setting. The example workspace at [`examples/pnpm12`](./examples/pnpm12/) shows the canonical audit settings and `autoDedupe` option.
 
 The optional `--audit-fix-mode update` selects pnpm's lockfile-update strategy. It requires pnpm 11 or newer and bypasses audit override generation, so the default `override` mode remains the recommended choice when catalog promotion is desired. The programmatic API accepts the same option as `auditFixMode: 'update'`.

@@ -67,6 +67,10 @@ before cleanup with guidance. Root and workspace package manifests may use
 `package.json`, `package.json5`, or `package.yaml`; when more than one exists,
 pnpm's precedence is `package.json`, then `package.json5`, then `package.yaml`.
 
+For pnpm 12.24 and newer, the tool supports grouped `catalog.entries` and
+`overrides.rules`. It keeps sibling policies such as `unused`, `mode`, and
+`defaultSaveTarget` when refreshing dependency entries.
+
 For pnpm 12, `audit.ignore` takes precedence over `auditConfig.ignoreGhsas`; pnpm 12 no longer recognizes the legacy `auditConfig.ignoreCves` setting. The example workspace at [`examples/pnpm12`](./examples/pnpm12/) shows the canonical audit settings and `autoDedupe` option.
 
 The optional `--audit-fix-mode update` selects pnpm's lockfile-update strategy. It requires pnpm 11 or newer and bypasses audit override generation, so the default `override` mode remains the recommended choice when catalog promotion is desired. The programmatic API accepts the same option as `auditFixMode: 'update'`.

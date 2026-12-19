@@ -14,7 +14,13 @@ import {
   removeManifestProperty,
   ensureManifestNewline,
 } from '../workspace/packageManifest';
-import { collapseBlankLines } from '../workspaceYaml';
+import {
+  collapseBlankLines,
+  parseWorkspaceDoc,
+  removeWorkspaceOverrideRules,
+  serializeDoc,
+} from '../workspaceYaml';
+import { isMap } from 'yaml';
 
 interface OverrideCleanupWorkspace {
   paths: WorkspacePaths;
@@ -48,6 +54,16 @@ export function removeWorkspaceOverridesBlock(
   }
 
   const original = owner.readWorkspaceYaml();
+  const doc = parseWorkspaceDoc(original);
+  const groupedRules = doc?.getIn(['overrides', 'rules'], true);
+  if (doc && isMap(groupedRules)) {
+    if (groupedRules.items.length > 0) {
+      removeWorkspaceOverrideRules(doc);
+      owner.writeDesiredWorkspaceYaml(serializeDoc(doc, original));
+      logger.detail(`Removed override rules from ${path.basename(owner.path)}.`);
+    }
+    return;
+  }
   // Match the overrides block and any blank line that immediately follows it,
   // so removal does not leave a stray blank line behind.
   const pattern = /^overrides:[ \t]*\r?\n(?:[ \t]+\S.*\r?\n?)*(?:\r?\n)?/m;

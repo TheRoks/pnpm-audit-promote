@@ -1,3 +1,5 @@
+import { isScalar } from 'yaml';
+import { getWorkspaceOverrideRules, parseWorkspaceDoc } from './workspaceYaml';
 import type { PackageManifestFormat } from './workspace/packageManifest';
 import { readPackageManifest } from './workspace/packageManifest';
 
@@ -7,19 +9,13 @@ import { readPackageManifest } from './workspace/packageManifest';
  */
 export function readWorkspaceOverrides(yaml: string): Map<string, string> {
   const out = new Map<string, string>();
-  const blockRe = /^(overrides:[ \t]*\r?\n((?:[ \t]+\S.*\r?\n?)+))/m;
-  const m = blockRe.exec(yaml);
-  if (!m) return out;
-  const body = m[2] ?? '';
-  const entryRe =
-    /^\s+(?:'([^']+)'|"([^"]+)"|([^'"\r\n]+?))\s*:\s*(?:'([^']*)'|"([^"]*)"|([^\s]+))\s*$/;
-  for (const line of body.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const em = entryRe.exec(line);
-    if (!em) continue;
-    const key = em[1] ?? em[2] ?? em[3] ?? '';
-    const val = em[4] ?? em[5] ?? em[6] ?? '';
-    if (key) out.set(key, val);
+  const doc = parseWorkspaceDoc(yaml);
+  const rules = doc && getWorkspaceOverrideRules(doc);
+  if (!rules) return out;
+  for (const { key, value } of rules.items) {
+    if (isScalar(key) && isScalar(value) && key.value && value.value !== null) {
+      out.set(String(key.value), String(value.value));
+    }
   }
   return out;
 }

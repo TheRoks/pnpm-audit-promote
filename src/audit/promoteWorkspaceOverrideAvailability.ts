@@ -1,9 +1,9 @@
 import semver from 'semver';
-import { isMap, isScalar } from 'yaml';
+import { isScalar } from 'yaml';
 import type { Logger } from '../logger';
 import type { PnpmCaptureRunner } from '../pnpm';
 import type { WorkspaceYamlSnapshot } from '../workspace/yamlSnapshot';
-import { parseWorkspaceDoc } from '../workspaceYaml';
+import { getWorkspaceOverrideRules, parseWorkspaceDoc } from '../workspaceYaml';
 import { getBarePackageName, normalizeRange } from '../semverUtil';
 import { getAvailableVersions } from './registry';
 import { planWorkspaceOverrideAvailability } from './overrideAvailabilityPolicy';
@@ -23,8 +23,8 @@ export async function guardWorkspaceOverrideAvailability(
   if (!yaml.hasWorkspaceYaml) return;
   const current = yaml.readWorkspaceYaml();
   const doc = parseWorkspaceDoc(current);
-  const overrides = doc?.get('overrides', true);
-  if (!isMap(overrides)) return;
+  const overrides = doc && getWorkspaceOverrideRules(doc);
+  if (!overrides) return;
 
   const names = new Set<string>();
   for (const item of overrides.items) {

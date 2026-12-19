@@ -1,7 +1,12 @@
 import semver from 'semver';
 import { isMap, isScalar, type Pair } from 'yaml';
 import { applyCatalogUpdatesToDoc, readCatalog } from '../catalog';
-import { parseWorkspaceDoc, serializeDoc } from '../workspaceYaml';
+import {
+  getWorkspaceOverrideRules,
+  parseWorkspaceDoc,
+  removeWorkspaceOverrideRules,
+  serializeDoc,
+} from '../workspaceYaml';
 import {
   compareSemVer,
   getBarePackageName,
@@ -24,8 +29,8 @@ export function planAuditOverridesIntoCatalog(
   const doc = parseWorkspaceDoc(current);
   if (!doc) return { yaml: current, changed: false, promotions: new Map(), diagnostics: [] };
 
-  const overridesNode = doc.get('overrides', true);
-  if (!isMap(overridesNode)) {
+  const overridesNode = getWorkspaceOverrideRules(doc);
+  if (!overridesNode) {
     return { yaml: current, changed: false, promotions: new Map(), diagnostics: [] };
   }
 
@@ -112,7 +117,7 @@ export function planAuditOverridesIntoCatalog(
   if (updates.size > 0) applyCatalogUpdatesToDoc(doc, updates);
 
   if (collapsedItems.length === 0) {
-    doc.delete('overrides');
+    removeWorkspaceOverrideRules(doc);
   } else {
     overridesNode.items = collapsedItems as typeof overridesNode.items;
   }

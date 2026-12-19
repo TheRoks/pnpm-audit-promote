@@ -9,6 +9,7 @@ import { applyCatalogUpdates, readCatalog } from '../catalog';
 import type { WorkspaceMutations } from './mutations';
 import { WorkspaceYamlSnapshot } from './yamlSnapshot';
 import { getBarePackageName, normalizeRange } from '../semverUtil';
+import { getSimpleWorkspaceOverrideName } from '../workspaceOverrides';
 
 type ConfigMap = Record<string, unknown>;
 type OwnerKind = 'root' | 'local' | 'configDependency';
@@ -331,10 +332,15 @@ export class WorkspaceConfiguration {
         .map((advisory) => advisory.module_name ?? '')
         .filter((name) => originalCatalog.has(name)),
     );
-    // Cleanup removes all existing overrides after this check. If an override
+    // Cleanup removes simple overrides after this check. If such an override
     // permits versions outside a catalog's range, it may be the only reason a
     // vulnerable catalog version is absent from the initial audit.
     for (const [selector, override] of originalOverrides) {
+      if (
+        override.source === 'workspace' &&
+        !getSimpleWorkspaceOverrideName(selector, override.value)
+      )
+        continue;
       const packageName = getBarePackageName(selector);
       const catalogVersion = originalCatalog.get(packageName);
       if (

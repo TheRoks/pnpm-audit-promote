@@ -16,11 +16,13 @@ import {
 } from '../workspace/packageManifest';
 import {
   collapseBlankLines,
+  getWorkspaceOverrideRules,
   parseWorkspaceDoc,
   removeWorkspaceOverrideRules,
   serializeDoc,
 } from '../workspaceYaml';
-import { isMap } from 'yaml';
+import { isMap, isScalar } from 'yaml';
+import { getSimpleWorkspaceOverrideName } from '../workspaceOverrides';
 
 interface OverrideCleanupWorkspace {
   paths: WorkspacePaths;
@@ -55,14 +57,24 @@ export function removeWorkspaceOverridesBlock(
 
   const original = owner.readWorkspaceYaml();
   const doc = parseWorkspaceDoc(original);
-  const groupedRules = doc?.getIn(['overrides', 'rules'], true);
-  if (doc && isMap(groupedRules)) {
-    if (groupedRules.items.length > 0) {
-      removeWorkspaceOverrideRules(doc);
-      owner.writeDesiredWorkspaceYaml(serializeDoc(doc, original));
-      logger.detail(`Removed override rules from ${path.basename(owner.path)}.`);
+  const rules = doc && getWorkspaceOverrideRules(doc);
+  if (doc && rules) {
+    const retained = rules.items.filter(
+      ({ key, value }) =>
+        !isScalar(key) ||
+        !isScalar(value) ||
+        !getSimpleWorkspaceOverrideName(String(key.value), String(value.value)),
+    );
+    const grouped = isMap(doc.getIn(['overrides', 'rules'], true));
+    if (grouped || retained.length > 0) {
+      if (retained.length !== rules.items.length) {
+        if (retained.length > 0) rules.items = retained;
+        else removeWorkspaceOverrideRules(doc);
+        owner.writeDesiredWorkspaceYaml(serializeDoc(doc, original));
+        logger.detail(`Removed semver override rules from ${path.basename(owner.path)}.`);
+      }
+      return;
     }
-    return;
   }
   // Match the overrides block and any blank line that immediately follows it,
   // so removal does not leave a stray blank line behind.
@@ -74,6 +86,9 @@ export function removeWorkspaceOverridesBlock(
     desired = collapseBlankLines(desired);
     desired = desired.replace(/[\r\n]+$/, '') + owner.yamlEol;
     logger.detail(`Removed 'overrides:' block from ${path.basename(owner.path)}.`);
+  } else if (doc && rules?.items.length) {
+    removeWorkspaceOverrideRules(doc);
+    desired = serializeDoc(doc, original);
   } else {
     desired = original;
     logger.detail(`No 'overrides:' block found in ${path.basename(owner.path)}.`);

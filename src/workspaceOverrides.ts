@@ -1,7 +1,18 @@
+import semver from 'semver';
+import { getBarePackageName, normalizeRange } from './semverUtil';
 import { isScalar } from 'yaml';
 import { getWorkspaceOverrideRules, parseWorkspaceDoc } from './workspaceYaml';
 import type { PackageManifestFormat } from './workspace/packageManifest';
 import { readPackageManifest } from './workspace/packageManifest';
+
+/** Return the single registry package that this semver override can safely be compared against. */
+export function getSimpleWorkspaceOverrideName(selector: string, value: string): string | null {
+  const name = getBarePackageName(selector);
+  if (!/^(?:@[^/@\s:*?<>]+\/)?[^/@\s:*?<>]+$/.test(name) || !normalizeRange(value)) return null;
+  if (selector === name) return name;
+  const range = selector.slice(name.length + 1);
+  return range && semver.validRange(range) ? name : null;
+}
 
 /**
  * Read the `overrides:` block from a workspace yaml string and return a

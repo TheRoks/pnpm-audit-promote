@@ -33,6 +33,27 @@ function writeWorkspace(yaml: string, pkgJson?: string): WorkspaceState {
 }
 
 describe('override promotion plans', () => {
+  it('REQ-OVERRIDES-012: keeps scoped and non-registry rules when promoting a plain registry override', () => {
+    const specialRules = [
+      "  'a@^1>@scope/*': 'catalog:'",
+      "  'a>lodash': 4.17.21",
+      "  'lodash:prod': 4.17.21",
+      "  'composed': 'npm:lodash@4.17.21'",
+    ];
+    const yaml = [
+      'catalog:',
+      '  composed: 1.0.0',
+      '  lodash: 4.17.20',
+      'overrides:',
+      ...specialRules,
+      '  lodash: 4.17.21',
+      '',
+    ].join('\n');
+    const plan = planAuditOverridesIntoCatalog(yaml);
+    expect(plan.promotions).toEqual(new Map([['lodash', '4.17.21']]));
+    expect(plan.yaml.split('overrides:\n')[1]?.trimEnd()).toBe(specialRules.join('\n'));
+  });
+
   it('REQ-PNPM12-011: promotes grouped override rules and keeps the empty rules map', () => {
     const yaml = [
       'catalog:',

@@ -257,6 +257,10 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
   resolved. Without a compatible original range, validation SHALL retain range
   semantics when adjusting an audit range and SHALL NOT turn it into an exact
   pin unless the audit target itself is exact.
+- **REQ-OVERRIDES-012** — Workspace override rules scoped to a parent, wildcard,
+  or dependency group, and rules using non-semver values, SHALL retain their
+  scope and relative order during refresh. The CLI SHALL leave these rules to
+  pnpm's resolver and exclude them from catalog promotion.
 
 ## AUDIT — direct-dep handling and bump selection
 

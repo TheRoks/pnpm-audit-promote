@@ -214,6 +214,34 @@ describe.skipIf(!shouldRunIntegration())('integration: refreshDeps against real 
       expect(generated.packages).toContain('apps/*');
     });
 
+    it.skipIf(!localVersion || !semver.gte(localVersion, '12.30.0'))(
+      'REQ-OVERRIDES-012: keeps pnpm override selectors in order while refreshing a catalog fix',
+      async () => {
+        ws = setupRealWorkspace('v12-direct-vuln', localVersion);
+        const rootYaml = ws.readWorkspaceYaml();
+        const rules = {
+          'example-parent@^1>@example/*': '1.0.0',
+          'example-parent>lodash': '4.17.21',
+          'example-uninstalled:prod': '1.0.0',
+        };
+        fs.writeFileSync(
+          path.join(ws.root, 'pnpm-workspace.yaml'),
+          `${rootYaml.trimEnd()}\n${YAML.stringify({ overrides: { ...rules, lodash: '4.17.20' } })}`,
+        );
+
+        const result = await refreshDeps({
+          path: ws.root,
+          force: true,
+          logger: silentLogger,
+          summary: false,
+        });
+
+        const yaml = YAML.parse(ws.readWorkspaceYaml()) as { overrides: Record<string, string> };
+        expect(Object.entries(yaml.overrides)).toEqual(Object.entries(rules));
+        expect(result.catalogChanges.map(({ name }) => name)).toEqual(['lodash']);
+      },
+    );
+
     describe.skipIf(!localVersion || !semver.gte(localVersion, '12.15.0'))(
       'pnpm 12.15 delegated settings',
       () => {

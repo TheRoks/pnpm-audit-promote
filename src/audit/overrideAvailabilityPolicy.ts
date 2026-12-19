@@ -1,3 +1,4 @@
+import { getSimpleWorkspaceOverrideName } from '../workspaceOverrides';
 import semver from 'semver';
 import { isScalar, type Pair } from 'yaml';
 import { readCatalog } from '../catalog';
@@ -7,7 +8,7 @@ import {
   removeWorkspaceOverrideRules,
   serializeDoc,
 } from '../workspaceYaml';
-import { getBarePackageName, isPlainPackageName, normalizeRange } from '../semverUtil';
+import { isPlainPackageName, normalizeRange } from '../semverUtil';
 
 export interface OverrideAvailabilityDiagnostic {
   level: 'detail' | 'warn';
@@ -46,9 +47,8 @@ export function planWorkspaceOverrideAvailability(input: {
   for (const item of overridesNode.items) {
     const key = isScalar(item.key) ? String(item.key.value) : null;
     const value = isScalar(item.value) ? String(item.value.value) : null;
-    if (key === null || value === null || (!semver.valid(value) && !normalizeRange(value)))
-      continue;
-    const bareName = getBarePackageName(key);
+    if (key === null || value === null) continue;
+    const bareName = getSimpleWorkspaceOverrideName(key, value);
     if (!bareName) continue;
     let catalogPromotionEligible = isPlainPackageName(key) && catalogNames.has(key);
     const catalogVersion = catalogVersions.get(bareName);
@@ -171,7 +171,7 @@ function findCompatibleOriginalOverrideRange(
 
   const compatible = new Set<string>();
   for (const [originalSelector, original] of originalOverrides) {
-    if (getBarePackageName(originalSelector) !== packageName) continue;
+    if (getSimpleWorkspaceOverrideName(originalSelector, original.value) !== packageName) continue;
     if (isCompatibleRange(original.value, preferred)) compatible.add(original.value);
   }
   return compatible.size === 1 ? compatible.values().next().value : undefined;

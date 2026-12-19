@@ -99,6 +99,20 @@ When `pnpm-workspace.yaml` is absent, the tool still runs the lockfile / `node_m
 
 If an **enclosing** `pnpm-workspace.yaml` is found in any parent directory, the tool refuses to run by default and throws `EnclosingWorkspaceError`. This prevents `pnpm install` from silently walking up and mutating the parent monorepo's lockfile and `pnpm-workspace.yaml`. To proceed, either re-run with `--path <enclosing workspace root>` to operate on the parent, or pass `--ignore-workspace` to keep all operations local to `--path`.
 
+### Standalone pnpm commands
+
+- Use `pnpm catalog migrate` on pnpm 12.23+ to move dependency specifiers
+  shared across workspace projects into the default catalog. Review the
+  manifest changes and run `pnpm install` to update the lockfile. [Catalogs][pnpm-catalogs]
+- Use `pnpm audit deprecations` on pnpm 12.24+ to list installed packages
+  marked deprecated by their registries. [Audit diagnostics][pnpm-audit-cli]
+- Use `pnpm audit engines` on pnpm 12.24+ to check installed dependencies
+  against the Node.js version and platform pnpm uses. [Audit diagnostics][pnpm-audit-cli]
+
+Run these commands separately from the advisory-driven refresh.
+
+[pnpm-audit-cli]: https://pnpm.io/cli/audit
+
 ## Usage
 
 ```sh

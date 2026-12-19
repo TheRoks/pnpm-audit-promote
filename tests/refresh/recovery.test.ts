@@ -53,6 +53,59 @@ describe('refresh failure recovery', () => {
     expect(fs.readFileSync(lockPath, 'utf8')).toBe(originalLock);
   });
 
+  it.each([true, false])(
+    'REQ-PNPM12-015: recovers the reported audit update changeset if reinstall failed: %s',
+    async (failReinstall) => {
+      root = fs.mkdtempSync(path.join(os.tmpdir(), 'pap-recovery-'));
+      const directory = path.join(root, '.changeset');
+      fs.mkdirSync(directory);
+      const generated = path.join(directory, 'pnpm-update-1a2b3c4d.md');
+      const concurrent = path.join(directory, 'pnpm-update-12345678.md');
+      const existing = path.join(directory, 'existing.md');
+      fs.writeFileSync(existing, 'Existing change');
+      fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'update:\n  changeset: true\n');
+      const manifest = path.join(root, 'package.json');
+      const original = '{"name":"root","packageManager":"pnpm@12.30.1"}\n';
+      fs.writeFileSync(manifest, original);
+      const { runner, calls } = makeRecordingRunner({}, { version: '12.30.1' });
+      runner.capture = async (args) => {
+        calls.push({ args, capture: true });
+        if (args.includes('--fix')) {
+          fs.writeFileSync(manifest, '{"name":"root","dependencies":{"example":"2.0.0"}}\n');
+          fs.writeFileSync(generated, '---\n"root": patch\n---\n\nUpdate dependencies.\n');
+          fs.writeFileSync(concurrent, 'Unrelated concurrent change');
+          return {
+            stdout: `Generated a changeset at ${generated} for: root (patch)\n`,
+            exitCode: 0,
+          };
+        }
+        return { stdout: '{"advisories":{}}', exitCode: 0 };
+      };
+      runner.run = async () => {
+        if (failReinstall && fs.existsSync(generated)) throw new Error('reinstall failed');
+      };
+
+      const refresh = refreshDeps({
+        path: root,
+        force: true,
+        logger: silentLogger,
+        pnpm: runner,
+        auditFixMode: 'update',
+        skipDedupe: true,
+        summary: false,
+      });
+      if (failReinstall) {
+        await expect(refresh).rejects.toThrow('reinstall failed');
+        expect(fs.readFileSync(manifest, 'utf8')).toBe(original);
+      } else {
+        await refresh;
+      }
+      expect(fs.existsSync(generated)).toBe(!failReinstall);
+      expect(fs.readFileSync(existing, 'utf8')).toBe('Existing change');
+      expect(fs.readFileSync(concurrent, 'utf8')).toBe('Unrelated concurrent change');
+    },
+  );
+
   it('REQ-CORE-011, REQ-CORE-012: retains approved build decisions during failure recovery', async () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'pap-recovery-'));
     const yamlPath = path.join(root, 'pnpm-workspace.yaml');

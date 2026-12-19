@@ -14,7 +14,10 @@ export interface PnpmCommandRunner {
 
 export interface PnpmCaptureRunner {
   /** Run pnpm and return its captured stdout. Does not throw on non-zero. */
-  capture(args: string[]): Promise<{ stdout: string; exitCode: number }>;
+  capture(
+    args: string[],
+    options?: { includeStderr?: boolean },
+  ): Promise<{ stdout: string; stderr?: string; exitCode: number }>;
 }
 
 export interface PnpmVersionReader {
@@ -163,7 +166,7 @@ export function createPnpmRunner({
       });
       return result.code;
     },
-    async capture(args) {
+    async capture(args, options) {
       const finalArgs = withExtras(args);
       if (dryRun) {
         logger.trace?.(`(dry-run) pnpm ${finalArgs.join(' ')} (capture)`);
@@ -175,12 +178,16 @@ export function createPnpmRunner({
           stdio: ['ignore', 'pipe', 'pipe'],
         });
         let stdout = '';
+        let stderr = '';
         child.stdout?.on('data', (chunk: Buffer) => {
           stdout += chunk.toString('utf8');
         });
+        child.stderr?.on('data', (chunk: Buffer) => {
+          if (options?.includeStderr) stderr += chunk.toString('utf8');
+        });
         child.on('error', reject);
         child.on('close', (code) => {
-          resolve({ stdout, exitCode: code ?? 0 });
+          resolve({ stdout, exitCode: code ?? 0, ...(options?.includeStderr ? { stderr } : {}) });
         });
       });
     },

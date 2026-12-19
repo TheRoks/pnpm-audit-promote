@@ -434,6 +434,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
 - **REQ-PNPM12-014** — The tool SHALL retain the optional Node peer entries
   recorded in `packageExtensions` by `pnpm approve-builds` across both install
   retry and workspace recovery.
+- **REQ-PNPM12-015** — With pnpm 12.30 or newer, an audit update SHALL keep
+  the changeset reported by pnpm on success. On failure it SHALL remove only
+  that newly generated changeset if its contents are still unchanged.
 
 ## SUMMARY — run summary output
 

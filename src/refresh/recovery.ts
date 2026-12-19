@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import type { Logger } from '../logger';
 import type { WorkspaceState } from '../workspace';
 
@@ -26,6 +28,25 @@ export function restoreWorkspaceControlFiles(
       result.restoredPaths.push(filePath);
     } catch (error) {
       result.failedPaths.push({ path: filePath, error });
+    }
+  }
+
+  const generated = state.auditChangeset;
+  if (generated) {
+    try {
+      const directory = fs.lstatSync(path.dirname(generated.path), { throwIfNoEntry: false });
+      if (directory && !directory.isDirectory())
+        throw new Error('The changeset directory changed.');
+      const file = fs.lstatSync(generated.path, { throwIfNoEntry: false });
+      if (file) {
+        if (!file.isFile() || fs.readFileSync(generated.path, 'utf8') !== generated.content) {
+          throw new Error('The generated changeset changed after pnpm wrote it.');
+        }
+        state.mutations.removeFileSync(generated.path);
+        result.restoredPaths.push(generated.path);
+      }
+    } catch (error) {
+      result.failedPaths.push({ path: generated.path, error });
     }
   }
 

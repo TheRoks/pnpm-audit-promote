@@ -39,6 +39,7 @@ export class WorkspaceState {
   readonly configuration: WorkspaceConfiguration;
 
   isMultiPackageWorkspace = false;
+  auditChangeset: { path: string; content: string } | null = null;
   pnpmMajor: number | null = null;
   pnpmVersion: string | null = null;
   pnpmCapabilities: PnpmCapabilities = resolvePnpmCapabilities(null);

@@ -87,7 +87,19 @@ With pnpm 12.30 or newer, update mode honors `update.changeset`. A generated
 changeset is kept after successful refresh and rolled back with dependency
 changes if a later phase fails.
 
-#### Preparing and checking a workspace
+The target directory qualifies as a workspace root when **any** of the following are present:
+
+- `pnpm-workspace.yaml`, or
+- `pnpm-lock.yaml`, or
+- the effective root package manifest (`package.json`, `package.json5`, or `package.yaml`) whose `packageManager` field starts with `pnpm@` (e.g. `"pnpm@10.0.0"` or `"pnpm@11.0.0"`), or
+- the effective root package manifest whose `devEngines.packageManager` names pnpm (string form `"pnpm@11.x"` or object form `{ "name": "pnpm" }`; the format pnpm 11's `pnpm init` writes), or
+- the effective root package manifest with a `pnpm` config object (e.g. a bare `pnpm.overrides`).
+
+When `pnpm-workspace.yaml` is absent, the tool still runs the lockfile / `node_modules` cleanup, strips `pnpm.overrides` from the effective root package manifest, and runs `pnpm install` and `pnpm audit --fix`. Catalog promotion steps are skipped because pnpm catalogs only live in `pnpm-workspace.yaml` or its included settings files.
+
+If an **enclosing** `pnpm-workspace.yaml` is found in any parent directory, the tool refuses to run by default and throws `EnclosingWorkspaceError`. This prevents `pnpm install` from silently walking up and mutating the parent monorepo's lockfile and `pnpm-workspace.yaml`. To proceed, either re-run with `--path <enclosing workspace root>` to operate on the parent, or pass `--ignore-workspace` to keep all operations local to `--path`.
+
+### Standalone pnpm commands
 
 - Use `pnpm catalog migrate` on pnpm 12.23+ to move dependency specifiers
   shared across workspace projects into the default catalog. Review the
@@ -100,18 +112,6 @@ changes if a later phase fails.
 Run these commands separately from the advisory-driven refresh.
 
 [pnpm-audit-cli]: https://pnpm.io/cli/audit
-
-The target directory qualifies as a workspace root when **any** of the following are present:
-
-- `pnpm-workspace.yaml`, or
-- `pnpm-lock.yaml`, or
-- the effective root package manifest (`package.json`, `package.json5`, or `package.yaml`) whose `packageManager` field starts with `pnpm@` (e.g. `"pnpm@10.0.0"` or `"pnpm@11.0.0"`), or
-- the effective root package manifest whose `devEngines.packageManager` names pnpm (string form `"pnpm@11.x"` or object form `{ "name": "pnpm" }`; the format pnpm 11's `pnpm init` writes), or
-- the effective root package manifest with a `pnpm` config object (e.g. a bare `pnpm.overrides`).
-
-When `pnpm-workspace.yaml` is absent, the tool still runs the lockfile / `node_modules` cleanup, strips `pnpm.overrides` from the effective root package manifest, and runs `pnpm install` and `pnpm audit --fix`. Catalog promotion steps are skipped because pnpm catalogs only live in `pnpm-workspace.yaml` or its included settings files.
-
-If an **enclosing** `pnpm-workspace.yaml` is found in any parent directory, the tool refuses to run by default and throws `EnclosingWorkspaceError`. This prevents `pnpm install` from silently walking up and mutating the parent monorepo's lockfile and `pnpm-workspace.yaml`. To proceed, either re-run with `--path <enclosing workspace root>` to operate on the parent, or pass `--ignore-workspace` to keep all operations local to `--path`.
 
 ## Usage
 

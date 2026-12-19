@@ -110,6 +110,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
   (e.g. by pnpm 11 under `--ignore-workspace`), the tool SHALL detect it
   and use it as the workspace configuration and desired snapshot for
   subsequent catalog operations.
+- **REQ-WORKSPACE-011** — A symlinked `pnpm-lock.yaml`, including a dangling
+  symlink, SHALL stop refresh before workspace mutations. The tool SHALL
+  leave the link and its target intact.
 
 ## SAFETY — destructive-action guards
 

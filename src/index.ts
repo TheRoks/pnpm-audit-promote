@@ -15,6 +15,7 @@ export {
   NonInteractiveConfirmationError,
   PnpmCommandFailedError,
   PnpmNotInstalledError,
+  SymlinkedLockfileError,
   WorkspaceNotFoundError,
 } from './errors';
 export type { Logger, LogLevel, ConsoleLoggerOptions } from './logger';

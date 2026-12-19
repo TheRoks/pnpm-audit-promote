@@ -1,3 +1,4 @@
+import { assertReplaceablePnpmLockfile } from '../cleanup/files';
 import { consoleLogger, type Logger } from '../logger';
 import { WorkspaceState } from '../workspace';
 import { readWorkspacePnpmPin } from '../workspace/pnpmConfig';
@@ -32,6 +33,7 @@ export async function prepareRun(options: RefreshOptions): Promise<PreparedRun> 
     dryRun,
     ignoreParentWorkspace: ignoreWorkspace,
   });
+  assertReplaceablePnpmLockfile(state.paths.lockFile);
   const pnpm =
     options.pnpm ??
     createPnpmRunner({

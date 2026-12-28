@@ -15,6 +15,7 @@ export interface PnpmCapabilities {
   readonly supportsAutoDedupe: boolean;
   readonly supportsWorkspaceSettingsInclude: boolean;
   readonly supportsConfigDependencyPatches: boolean;
+  readonly supportsScopedPatchPolicies: boolean;
 }
 
 /** Resolve pnpm's version-dependent behavior once for the current run. */
@@ -39,6 +40,7 @@ export function resolvePnpmCapabilities(version: string | null): PnpmCapabilitie
     supportsReleaseAgeAuditOptions: parsed !== null && semver.gte(parsed, '12.23.0'),
     supportsAutoDedupe: major !== null && major >= 12,
     supportsConfigDependencyPatches: parsed !== null && semver.gte(parsed, '12.30.0'),
+    supportsScopedPatchPolicies: parsed !== null && semver.gte(parsed, '12.31.0'),
     supportsWorkspaceSettingsInclude:
       major !== null && (major > 12 || (major === 12 && (minor ?? 0) >= 15)) && patch !== null,
   };

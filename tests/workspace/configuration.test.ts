@@ -109,6 +109,34 @@ describe('WorkspaceConfiguration delegated settings', () => {
     ).toThrow(/owned by config dependency '@test\/policy'/);
   });
 
+  it('REQ-PNPM12-013: scopes grouped patch policies and prefers delegated local rules on pnpm 12.31', () => {
+    const state = createWorkspace(
+      'configDependencies: {shared: 1.0.0}\ninclude:\n  ./local.yaml: [patchedDependencies, patchedDependencies.unused]\n  shared: [patchedDependencies]\n',
+    );
+    const local = 'patchedDependencies: {unused: warn, rules: {app: ./app.patch}}\n';
+    fs.writeFileSync(path.join(tmp, 'local.yaml'), local);
+    const dir = path.join(tmp, 'node_modules', '.pnpm-config', 'shared');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'shared', pnpm: { config: './config.yaml' } }),
+    );
+    const shared =
+      'patchedDependencies: {unused: ignore, rules: {app: ./other.patch, lib: ./lib.patch}}\n';
+    fs.writeFileSync(path.join(dir, 'config.yaml'), shared);
+    state.recordPnpm(12, '12.31.0');
+    state.configuration.initialize(state.pnpmCapabilities);
+    expect(state.configuration.readEffectiveSetting('patchedDependencies')).toEqual({
+      unused: 'warn',
+      rules: {
+        app: { path: './app.patch', unused: 'warn' },
+        lib: { path: './lib.patch', unused: 'ignore' },
+      },
+    });
+    expect(fs.readFileSync(path.join(tmp, 'local.yaml'), 'utf8')).toBe(local);
+    expect(fs.readFileSync(path.join(dir, 'config.yaml'), 'utf8')).toBe(shared);
+  });
+
   it('REQ-PNPM12-013: reads distributed patches from the installed config packages and refreshes their settings', () => {
     const yaml = [
       'configDependencies:',

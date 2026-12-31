@@ -35,6 +35,7 @@ export class WorkspaceConfiguration {
   readonly mutations: WorkspaceMutations;
   private sources: ConfigSource[] = [];
   private enabled = false;
+  private supportsScopedPatchPolicies = false;
   private supportsConfigDependencyPatches = false;
 
   constructor(root: string, rootYaml: WorkspaceYamlSnapshot, mutations: WorkspaceMutations) {
@@ -54,6 +55,7 @@ export class WorkspaceConfiguration {
 
   initialize(capabilities: PnpmCapabilities): void {
     this.enabled = false;
+    this.supportsScopedPatchPolicies = capabilities.supportsScopedPatchPolicies;
     this.supportsConfigDependencyPatches = capabilities.supportsConfigDependencyPatches;
     this.sources = [
       {
@@ -136,6 +138,7 @@ export class WorkspaceConfiguration {
     if (!this.enabled)
       return this.rootYaml.desiredWorkspaceYaml || this.rootYaml.readWorkspaceYaml();
     const effective: ConfigMap = {};
+    const patches: { distributed: boolean; value: ConfigMap }[] = [];
     const catalogs: ConfigMap = {};
     let defaultCatalogSettings: ConfigMap | undefined;
     for (const source of this.sources) {
@@ -145,7 +148,12 @@ export class WorkspaceConfiguration {
       for (const [key, value] of Object.entries(config)) {
         if (key === 'include' || key === 'catalog' || key === 'catalogs') continue;
         if (key === 'patchedDependencies' && this.supportsConfigDependencyPatches) {
-          effective[key] = { ...asRecord(effective[key]), ...asRecord(value) };
+          if (this.supportsScopedPatchPolicies) {
+            patches.push({
+              distributed: source.kind === 'configDependency',
+              value: asRecord(value) ?? {},
+            });
+          } else effective[key] = { ...asRecord(effective[key]), ...asRecord(value) };
           continue;
         }
         effective[key] =
@@ -176,6 +184,9 @@ export class WorkspaceConfiguration {
       }
     }
 
+    if (patches.some((p) => p.distributed))
+      effective['patchedDependencies'] = mergePatchRules(patches);
+    else if (patches.length) effective['patchedDependencies'] = patches[0]!.value;
     if (Object.hasOwn(catalogs, 'default')) {
       effective['catalog'] = defaultCatalogSettings
         ? { ...defaultCatalogSettings, entries: catalogs['default'] }
@@ -661,4 +672,23 @@ function catalogVersionIsAffected(
   const currentVersion = semver.coerce(current)?.version;
   const range = normalizeRange(vulnerableRange);
   return !currentVersion || !range || semver.satisfies(currentVersion, range);
+}
+
+// Keep paths source-relative as in the flat configuration view. Only the
+// writable project's policy belongs at the top level.
+function mergePatchRules(patches: { distributed: boolean; value: ConfigMap }[]): ConfigMap {
+  const rules = new Map<string, unknown>();
+  let localPolicy: unknown;
+  for (const { distributed, value } of patches) {
+    const grouped = asRecord(value['rules']);
+    const policy = grouped ? value['unused'] : undefined;
+    if (!distributed) localPolicy = policy;
+    for (const [selector, rule] of Object.entries(grouped ?? value)) {
+      if (distributed && rules.has(selector)) continue;
+      if (policy === undefined) rules.set(selector, rule);
+      else rules.set(selector, { unused: policy, ...(asRecord(rule) ?? { path: rule }) });
+    }
+  }
+  const entries = Object.fromEntries(rules);
+  return localPolicy === undefined ? entries : { unused: localPolicy, rules: entries };
 }

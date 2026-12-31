@@ -436,7 +436,9 @@ IDs are stable: never re-use a deleted ID. Mark obsolete requirements with
   `referenceTime` when checking override age.
 - **REQ-PNPM12-013** — For pnpm 12.30 or newer, the tool SHALL accept patch
   settings supplied by multiple installed config dependencies alongside the
-  workspace's own patches and keep the config packages read-only.
+  workspace's own patches and keep the config packages read-only. On pnpm
+  12.31 or newer, grouped rules retain source-specific unused policies and
+  local rules take precedence over distributed rules for the same selector.
 - **REQ-PNPM12-014** — The tool SHALL retain the optional Node peer entries
   recorded in `packageExtensions` by `pnpm approve-builds` across both install
   retry and workspace recovery.

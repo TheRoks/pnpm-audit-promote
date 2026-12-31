@@ -10,6 +10,15 @@
 - Add opt-in `auditFixMode: 'update'` / `--audit-fix-mode update` for pnpm 11+.
 - Exercise pnpm 12 in real-pnpm integration coverage, including macOS and Windows.
 
+## [1.11.2](https://github.com/TheRoks/pnpm-audit-promote/compare/v1.11.1...v1.11.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **audit:** align exact dependency versions with semver ([#171](https://github.com/TheRoks/pnpm-audit-promote/issues/171)) ([370699b](https://github.com/TheRoks/pnpm-audit-promote/commit/370699bda820d318cbc4c4b3665e1758ac8f8df3))
+* **pnpm12:** preserve scoped patch policies in grouped includes ([#179](https://github.com/TheRoks/pnpm-audit-promote/issues/179)) ([d93a183](https://github.com/TheRoks/pnpm-audit-promote/commit/d93a18376c1e0b5f81a56d52e406059f2558554a))
+* **pnpm12:** use only the project lockfile for audit baselines ([#169](https://github.com/TheRoks/pnpm-audit-promote/issues/169)) ([cce86d6](https://github.com/TheRoks/pnpm-audit-promote/commit/cce86d674972396dcfa97b7b2baf8ae0a1883392))
+
 ## [1.11.1](https://github.com/TheRoks/pnpm-audit-promote/compare/v1.11.0...v1.11.1) (2026-12-19)
 
 
